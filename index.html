@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Férias da equipe</title>
+<title>Férias da Fiscalização · SEMA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style id="css">
 /* VOICE: sóbrio, de escritório público; claro para quem consulta e para quem imprime.
@@ -76,6 +77,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,td:focus-visible{o
 .ysel{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;flex-direction:row}
 .ysel select{min-height:44px;padding:0 10px}
 .mctl .rnd:disabled{opacity:.3;cursor:default}
+.auth{display:inline-flex;align-items:center;gap:4px;font-size:14px}.auth .link{min-height:40px}
 .clab{font:700 17px "Space Grotesk",Inter,sans-serif;margin-left:6px}
 .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;font-weight:500;width:100%;justify-content:flex-end}
 .chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ink)}
@@ -203,7 +205,12 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-r
 </head>
 <body>
 <div id="app"></div>
-<script type="application/json" id="state">{"team":[{"id":"tiago","name":"Tiago","abbr":"TI","color":"#2563eb","role":"Fiscalização"},{"id":"marcia","name":"Márcia","abbr":"MÁ","color":"#c026d3","role":"Fiscalização"},{"id":"evandro","name":"Evandro","abbr":"EV","color":"#ea7a12","role":"Fiscalização"},{"id":"fernando","name":"Fernando","abbr":"FE","color":"#0d9488","role":"Sobreaviso"},{"id":"marco","name":"Marco","abbr":"MC","color":"#7c3aed","role":"Sobreaviso"}],"periods":[{"id":"p1","who":"tiago","kind":"Licença-prêmio","start":"2026-11-26","end":"2026-12-11","recall":"","status":"Aprovada","note":""},{"id":"p2","who":"marcia","kind":"Licença-prêmio","start":"2026-12-17","end":"2027-01-15","recall":"2027-01-04","status":"Aprovada","note":"Chamar de volta em 04/01/2027"},{"id":"p3","who":"marcia","kind":"Férias","start":"2027-02-01","end":"2027-02-05","recall":"","status":"Aprovada","note":""},{"id":"p4","who":"marcia","kind":"Férias","start":"2027-02-22","end":"2027-02-26","recall":"","status":"Aprovada","note":""},{"id":"p5","who":"marco","kind":"Férias","start":"2026-12-21","end":"2027-01-04","recall":"","status":"Aprovada","note":""},{"id":"p6","who":"fernando","kind":"Férias","start":"2027-01-18","end":"2027-02-05","recall":"","status":"Aprovada","note":""}]}</script>
+<script type="application/json" id="state">{"team":[{"id":"tiago","name":"Tiago","abbr":"TI","color":"#2563eb","role":"Fiscalização"},{"id":"marcia","name":"Márcia","abbr":"MÁ","color":"#c026d3","role":"Fiscalização"},{"id":"evandro","name":"Evandro","abbr":"EV","color":"#ea7a12","role":"Fiscalização"},{"id":"fernando","name":"Fernando","abbr":"FE","color":"#0d9488","role":"Sobreaviso"},{"id":"marco","name":"Marco","abbr":"MC","color":"#7c3aed","role":"Sobreaviso"}],"periods":[]}</script>
+<script>
+/* === CONFIGURAÇÃO DO SUPABASE === (Project Settings → API) */
+window.SB_URL='https://ewaxrvywnniwxcfwnsqi.supabase.co';
+window.SB_KEY='sb_publishable_5AImE_o2KbzOcPIHe2AWIg_hM5irqfj';
+</script>
 <script id="main">
 {
 const FONT='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap';
@@ -216,7 +223,7 @@ try{state=JSON.parse(document.getElementById('state').textContent)}catch(e){}
 const norm=s=>{s=s&&typeof s==='object'?s:{};s.team=Array.isArray(s.team)?s.team:[];s.periods=Array.isArray(s.periods)?s.periods:[];
   s.periods.forEach(p=>{p.kind=KINDS.includes(p.kind)?p.kind:'Férias';p.recall=p.recall||'';p.status=STATUS.includes(p.status)?p.status:'Planejada';p.note=p.note||''});return s};
 state=norm(state);
-let art=null,mode='pending',dirty=false,readOnly=false,timer=null,statusMsg='';
+let sb=null,session=null,readOnly=true,statusMsg='';
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const today=new Date(),TY=today.getFullYear(),TM=today.getMonth();
 const winEndY=TM>=8?TY+1:TY;
@@ -314,7 +321,7 @@ function render(){
 <header class="band top"><div class="wrap">
 <div class="ponly"><b>Férias e licenças da equipe${esc(grpLabel())} · ${esc(calLab())}</b><span>Impresso em ${today.toLocaleDateString('pt-BR')}</span></div>
 <div class="row noprint"><h1>Férias e licenças da equipe</h1>
-<div class="acts"><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="print">Imprimir</button></div></div>
+<div class="acts"><span id="auth" class="auth"></span><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="print">Imprimir</button></div></div>
 <div class="flt noprint" role="group" aria-label="Quem mostrar"><span>Mostrar:</span>${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}<span class="sep"></span>${state.team.map(t=>`<button class="tog" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
 <p class="hint noprint" id="hint" hidden>Se a janela de impressão não abrir aqui, abra o arquivo HTML no navegador e use Ctrl+P (A4 paisagem).</p>
 <ul class="team noprint">${team}</ul>${alert}
@@ -331,7 +338,7 @@ document.addEventListener('change',e=>{if(e.target.id==='ysel'){calY=+e.target.v
 function status(m){statusMsg=m;const e=$('st');if(e)e.textContent=m}
 
 function openForm(p,preset){
-  if(readOnly){status('Você tem acesso só de leitura a esta página.');return}
+  if(!session){openLogin();return}
   const f=$('f');f.dataset.id=p?p.id:'';
   $('ft').textContent=p?'Editar afastamento':'Registrar afastamento';
   $('fw').innerHTML=state.team.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${isSob(t)?' (sobreaviso)':''}</option>`).join('');
@@ -357,7 +364,7 @@ $('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeForm()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeForm()});
 $('fdel').addEventListener('click',()=>{const b=$('fdel');
   if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Confirmar exclusão';return}
-  const id=$('f').dataset.id;state.periods=state.periods.filter(p=>p.id!==id);closeForm();commit()});
+  const id=$('f').dataset.id;dbDelete(id)});
 $('f').addEventListener('submit',e=>{e.preventDefault();
   const id=$('f').dataset.id,w=$('fw').value,s=$('fs').value,en=$('fe').value,r=$('fr').value,err=$('ferr');
   if(!s||!en){err.textContent='Informe a data de início e a de fim.';return}
@@ -367,8 +374,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();
   const rec={id:id||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),who:w,kind:$('fk').value,start:s,end:en,recall:r,status:$('fst').value,note:$('fn').value.trim()};
   const clash=state.periods.find(q=>q.who===w&&q.id!==id&&dn(q.start)<=effEnd(rec)&&effEnd(q)>=dn(s));
   if(clash){err.textContent=`Sobrepõe outro período desse servidor (${br(clash.start)} a ${br(clash.end)}).`;return}
-  if(id)state.periods=state.periods.map(q=>q.id===id?rec:q);else state.periods.push(rec);
-  closeForm();commit()});
+  dbSave(rec)});
 
 document.addEventListener('click',e=>{
   const gb=e.target.closest('[data-grp]'),tg=e.target.closest('[data-tog]');
@@ -393,96 +399,52 @@ document.addEventListener('click',e=>{
   if(td&&td.closest('#view')){const p=td.dataset.id&&state.periods.find(q=>q.id===td.dataset.id);p?openForm(p):openForm(null,{who:td.dataset.who,start:td.dataset.d})}
 });
 
-function doc(){
-  const json=JSON.stringify(state).replace(/</g,'\\u003c');
-  return `<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Férias da equipe</title>\n<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="${FONT}" rel="stylesheet">\n<style id="css">${CSS}</style>\n</head>\n<body>\n<div id="app"></div>\n<script type="application/json" id="state">${json}<\/script>\n<script id="main">${MAIN}<\/script>\n</body>\n</html>\n`;
+const toRow=p=>({id:p.id,who:p.who,kind:p.kind,start_date:p.start,end_date:p.end,recall_date:p.recall||null,status:p.status,note:p.note||''});
+const fromRow=r=>({id:r.id,who:r.who,kind:r.kind,start:r.start_date,end:r.end_date,recall:r.recall_date||'',status:r.status,note:r.note||''});
+async function load(){
+  const {data,error}=await sb.from('afastamentos').select('*').order('start_date');
+  if(error){status('Erro ao carregar do banco: '+error.message);return}
+  state.periods=norm({periods:data.map(fromRow)}).periods;render();
 }
-function commit(){render();save()}
-const SUPABASE_URL = 'https://tnnmpgkldsyoklhldvwh.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_wwhvBl2F08N_5DYW0e101g_RDzWDPPa';
-const SB_ENDPOINT = `${SUPABASE_URL}/rest/v1/ferias_equipe`;
-const SB_HEADERS = {
-  'apikey': SUPABASE_KEY,
-  'Authorization': `Bearer ${SUPABASE_KEY}`,
-  'Content-Type': 'application/json'
-};
-
-function save(){
-  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
-  clearTimeout(timer);
-  status('Salvando na nuvem…');
-  timer = setTimeout(async()=>{
-    try{
-      const res = await fetch(SB_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          ...SB_HEADERS,
-          'Prefer': 'resolution=merge-duplicates,return=minimal'
-        },
-        body: JSON.stringify({
-          id: 'principal',
-          dados: state,
-          atualizado_em: new Date().toISOString()
-        })
-      });
-      if(res.ok){
-        status('Salvo na nuvem (sincronizado com a equipe).');
-      } else {
-        const errTxt = await res.text();
-        status('Erro ao salvar (' + res.status + '): ' + errTxt.slice(0, 80));
-      }
-    }catch(e){
-      status('Sem conexão com a nuvem — salvo apenas neste navegador.');
-    }
-  }, 350);
+async function dbSave(rec){
+  const err=$('ferr');err.textContent='Salvando…';
+  const {error}=await sb.from('afastamentos').upsert(toRow(rec));
+  if(error){err.textContent='Não foi possível salvar: '+error.message;return}
+  closeForm();await load();status('Salvo.');
 }
-
-async function initSupabase(){
-  mode='cloud';
-  try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&Array.isArray(s.periods)){const n=norm(s);if(!n.team.length)n.team=state.team;state=n}}catch(e){}
-  statusMsg='Sincronizando com a equipe…';
-  render();
-  try{
-    const res = await fetch(`${SB_ENDPOINT}?id=eq.principal&select=dados`, {
-      method: 'GET',
-      headers: SB_HEADERS
-    });
-    if(res.ok){
-      const rows = await res.json();
-      if(Array.isArray(rows) && rows.length && rows[0].dados && Array.isArray(rows[0].dados.periods)){
-        const n = norm(rows[0].dados);
-        if(!n.team.length) n.team = state.team;
-        state = n;
-        try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
-        status('Sincronizado com a nuvem da equipe.');
-        render();
-        return;
-      } else {
-        await fetch(SB_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            ...SB_HEADERS,
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify({
-            id: 'principal',
-            dados: state,
-            atualizado_em: new Date().toISOString()
-          })
-        });
-        status('Banco na nuvem inicializado.');
-        render();
-        return;
-      }
-    }
-    status('Erro ao sincronizar (' + res.status + ').');
-  }catch(e){
-    status('Modo offline (usando cópia local).');
-  }
+async function dbDelete(id){
+  const {error}=await sb.from('afastamentos').delete().eq('id',id);
+  if(error){$('ferr').textContent='Não foi possível excluir: '+error.message;return}
+  closeForm();await load();status('Excluído.');
 }
+function authBox(){
+  const b=document.getElementById('auth');if(!b)return;
+  b.innerHTML=session?`<span>${esc(session.user.email)}</span> <button class="link" id="sair">Sair</button>`:`<button class="link" id="entrar">Entrar para editar</button>`;
+}
+function openLogin(){$('lov').hidden=false;$('lmsg').textContent='';setTimeout(()=>$('lem').focus(),30)}
+const lov=document.createElement('div');lov.className='ov';lov.id='lov';lov.hidden=true;
+lov.innerHTML=`<form class="card" id="lf" novalidate><h2>Entrar para editar</h2><p class="mute">Informe seu e-mail. Você recebe um link de acesso; abra-o neste mesmo navegador.</p><label>E-mail<input type="email" id="lem" autocomplete="email"></label><p class="err" id="lmsg"></p><div class="btns"><span></span><button type="button" class="ghost" id="lc">Cancelar</button><button class="pri" type="submit">Enviar link</button></div></form>`;
+document.body.appendChild(lov);
+$('lc').addEventListener('click',()=>{lov.hidden=true});
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const em=$('lem').value.trim();if(!em){$('lmsg').textContent='Informe o e-mail.';return}
+  if(!sb){$('lmsg').textContent='Supabase não configurado.';return}
+  $('lmsg').textContent='Enviando…';
+  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});
+  $('lmsg').textContent=error?'Não foi possível enviar: '+error.message:'Pronto! Confira seu e-mail e clique no link.'});
+document.addEventListener('click',async e=>{
+  if(e.target.id==='entrar')openLogin();
+  if(e.target.id==='sair'&&sb){await sb.auth.signOut()}
+});
+const _r=render;render=function(){_r();authBox()};
 
 render();document.body.classList.add('pcal');
-initSupabase();
+if(!window.supabase||!/^https:\/\//.test(window.SB_URL||'')){status('Supabase não configurado: preencha SB_URL e SB_KEY no início do arquivo.')}
+else{
+  sb=window.supabase.createClient(window.SB_URL,window.SB_KEY);
+  sb.auth.onAuthStateChange((_e,ss)=>{session=ss;readOnly=!ss;authBox()});
+  load();
+  sb.channel('afastamentos').on('postgres_changes',{event:'*',schema:'public',table:'afastamentos'},()=>load()).subscribe();
+}
 }
 </script>
 </body>
