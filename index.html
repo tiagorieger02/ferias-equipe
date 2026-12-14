@@ -73,6 +73,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,td:focus-visible{o
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
 .seg button{min-height:40px;padding:0 14px;border:0;background:none;color:var(--ink);cursor:pointer;font-weight:500}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ysel{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;flex-direction:row}
+.ysel select{min-height:44px;padding:0 10px}
+.mctl .rnd:disabled{opacity:.3;cursor:default}
+.clab{font:700 17px "Space Grotesk",Inter,sans-serif;margin-left:6px}
 .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;font-weight:500;width:100%;justify-content:flex-end}
 .chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ink)}
 .mcals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
@@ -175,6 +179,9 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-r
   body.pcal .msec{break-after:auto}
   body.pcal .sec-gantt,body.pcal .sec-list,body.pcal .foot,body.pcal .alert,body.pcal .team{display:none!important}
   body.pcal .md{min-height:20px}
+  .mcals.m12{grid-template-columns:repeat(4,1fr)}
+  .m12+.resumo{break-before:page;margin-top:0}
+  .m12 .md{min-height:15px}.m12 .pp{font-size:6.5px;line-height:1.4}.m12 .mh{font-size:10px}
   body.pcal .mcal{padding:4px 6px}
   body.pcal .mh{font-size:11px;margin:0 0 2px}
   body.pcal .ponly{margin-bottom:5px}
@@ -193,7 +200,6 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-r
   .foot{border:0}
 }
 </style>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'%3E%3Crect x='2' y='2' width='44' height='44' rx='12' fill='%23b8f5d0' stroke='%230b0b0b' stroke-width='2.5'/%3E%3Crect x='11' y='14' width='26' height='22' rx='4' fill='%23ffffff' stroke='%230b0b0b' stroke-width='2.2'/%3E%3Cpath d='M11 18C11 15.79 12.79 14 15 14H33C35.21 14 37 15.79 37 18V21H11V18Z' fill='%230b0b0b'/%3E%3Cline x1='17' y1='11' x2='17' y2='16' stroke='%230b0b0b' stroke-width='2.5' stroke-linecap='round'/%3E%3Cline x1='31' y1='11' x2='31' y2='16' stroke='%230b0b0b' stroke-width='2.5' stroke-linecap='round'/%3E%3Crect x='15' y='24.5' width='11' height='3.5' rx='1.75' fill='%232563eb'/%3E%3Crect x='22' y='30' width='11' height='3.5' rx='1.75' fill='%230d9488'/%3E%3C/svg%3E">
 </head>
 <body>
 <div id="app"></div>
@@ -230,15 +236,19 @@ const who=id=>state.team.find(t=>t.id===id);
 const PAL=['#2563eb','#c026d3','#ea7a12','#0d9488','#7c3aed','#dc2626','#65a30d'];
 const col=t=>{const i=Math.max(0,state.team.indexOf(t));return t&&/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:PAL[i%PAL.length]};
 const abbr=t=>(t.abbr||t.name||'?').slice(0,3);
-let calY=TY,calM=TM,calN=3,pOnly=false;
-try{pOnly=localStorage.getItem(LS+'-ponly')==='1'}catch(e){}
+let calY=TY,calM=TM,calN=3,yearMode=false,pOnly=true;
 let sel=new Set(state.team.map(t=>t.id));
 try{const v=JSON.parse(localStorage.getItem(LS+'-sel')||'null');if(Array.isArray(v)){const f=v.filter(id=>who(id));if(f.length)sel=new Set(f)}}catch(e){}
 const VT=()=>state.team.filter(t=>sel.has(t.id));
 const grpIds=g=>state.team.filter(t=>g==='all'||(g==='sob'?isSob(t):!isSob(t))).map(t=>t.id);
 const sameSet=a=>a.length===sel.size&&a.every(id=>sel.has(id));
 const grpLabel=()=>sameSet(grpIds('all'))?'':sameSet(grpIds('fisc'))?' · Fiscalização':sameSet(grpIds('sob'))?' · Sobreaviso':' · '+VT().map(t=>t.name).join(', ');
-try{const v=+localStorage.getItem(LS+'-caln');if(v===1||v===3||v===6)calN=v}catch(e){}
+try{const v=localStorage.getItem(LS+'-caln');if(v==='ano'){yearMode=true;calN=12;calM=0}else if(['1','3','6','12'].includes(v))calN=+v}catch(e){}
+const calMode=()=>yearMode?'ano':String(calN);
+const Y0=2026,Y1=2035,YEARS=Array.from({length:Y1-Y0+1},(_,i)=>Y0+i);
+const tMin=()=>Y0*12,tMax=()=>Y1*12+12-calN;
+function clampCal(){let t=calY*12+calM;t=Math.min(Math.max(t,tMin()),tMax());calY=Math.floor(t/12);calM=t%12}
+clampCal();
 const offOn=n=>state.periods.filter(p=>sel.has(p.who)&&dn(p.start)<=n&&effEnd(p)>=n&&who(p.who)).sort((a,b)=>state.team.indexOf(who(a.who))-state.team.indexOf(who(b.who)));
 const todayN=Date.UTC(TY,TM,today.getDate())/864e5;
 function monthCal(Y,m){
@@ -249,7 +259,7 @@ function monthCal(Y,m){
     const pills=offOn(n).map(p=>{const t=who(p.who);return `<button class="pp${p.kind==='Férias'?'':' lp'}${p.status!=='Aprovada'?' tn':''}" style="--c:${col(t)}" data-edit="${esc(p.id)}" title="${esc(`${t.name} · ${p.kind}: ${br(p.start)} a ${br(p.end)} · ${p.status}`)}"><span class="full">${esc(t.name)}${p.kind==='Férias'?'':'<span class="lps"> · LP</span>'}</span></button>`}).join('');
     h+=`<div class="md${wd===0||wd===6||hl?' w':''}${hl?' hd':''}${n===todayN?' td':''}" data-d="${ds(n)}" title="${esc(hl||br(ds(n)))}"><span class="dn">${d}</span>${pills}</div>`}
   return h+'</div></div>'}
-function calLab(){const e=Date.UTC(calY,calM+calN,0)/864e5,d=new Date(e*864e5);return calN===1?`${MESES[calM]} de ${calY}`:`${MES3[calM]}/${calY} a ${MES3[d.getUTCMonth()]}/${d.getUTCFullYear()}`}
+function calLab(){if(yearMode)return `Ano ${calY}`;const e=Date.UTC(calY,calM+calN,0)/864e5,d=new Date(e*864e5);return calN===1?`${MESES[calM]} de ${calY}`:`${MES3[calM]}/${calY} a ${MES3[d.getUTCMonth()]}/${d.getUTCFullYear()}`}
 function resumo(){
   const a=Date.UTC(calY,calM,1)/864e5,e=Date.UTC(calY,calM+calN,0)/864e5;
   const lab=calLab();
@@ -289,65 +299,35 @@ const $=id=>document.getElementById(id);
 
 function render(){
   const vt=VT();
-  const V=VIEWS.find(x=>x.k===viewK)||VIEWS[0];
-  const months=[];for(let i=0;i<V.n;i++){const y=V.y+Math.floor((V.m+i)/12),m=(V.m+i)%12;months.push([y,m])}
-  const r0=Date.UTC(months[0][0],months[0][1],1)/864e5,last=months[months.length-1],r1=Date.UTC(last[0],last[1]+1,0)/864e5;
-  const off={},rec={};vt.forEach(t=>{off[t.id]=new Map();rec[t.id]=new Map()});
-  const inR=state.periods.filter(p=>sel.has(p.who)&&dn(p.end)>=r0&&dn(p.start)<=r1).sort((a,b)=>a.start.localeCompare(b.start)||String(a.who).localeCompare(b.who));
-  inR.forEach(p=>{if(!off[p.who])return;const e=effEnd(p);
-    for(let n=Math.max(dn(p.start),r0);n<=Math.min(dn(p.end),r1);n++)(n<=e?off:rec)[p.who].set(n,p)});
+  const r0=Date.UTC(calY,calM,1)/864e5,r1=Date.UTC(calY,calM+calN,0)/864e5;
+  const off={};vt.forEach(t=>off[t.id]=new Map());
+  state.periods.forEach(p=>{if(!off[p.who])return;for(let n=Math.max(dn(p.start),r0);n<=Math.min(effEnd(p),r1);n++)off[p.who].set(n,p)});
   const sob=vt.filter(isSob).map(t=>t.id);
   const cnt=n=>vt.filter(t=>off[t.id].has(n)).length;
   const crit=n=>sob.length>1&&sob.every(id=>off[id].has(n));
   let warn=0,cr=0;for(let n=r0;n<=r1;n++){if(cnt(n)>=2)warn++;if(crit(n))cr++}
   const team=vt.map(t=>{let fe=0,lp=0;off[t.id].forEach(p=>p.kind==='Férias'?fe++:lp++);
     return `<li><b><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</b><span class="num">${fe} <small>${pl(fe,'dia','dias')} de férias</small></span>${lp?`<span> · ${lp} de LP</span>`:''}<br><span>${esc(t.role)}</span></li>`}).join('');
-  const alert=warn||cr?`<p class="alert"><strong>${warn}</strong> ${pl(warn,'dia','dias')} com 2 ou mais servidores afastados${sob.length>1?` · <strong>${cr}</strong> ${pl(cr,'dia','dias')} com os dois do sobreaviso afastados ao mesmo tempo`:''}.</p>`:`<p class="alert">Nenhuma sobreposição de afastamentos no período.</p>`;
-  const cal=months.map(([Y,m])=>{
-    const first=Date.UTC(Y,m,1)/864e5,nd=new Date(Date.UTC(Y,m+1,0)).getUTCDate();
-    const info=d=>{const n=first+d-1,wd=new Date(n*864e5).getUTCDay();return{n,wd,we:wd===0||wd===6,h:hol(n)}};
-    let head=`<tr><th class="mn">${MESES[m]} <small>${Y}</small></th>`;
-    for(let d=1;d<=31;d++){if(d>nd){head+='<th class="x"></th>';continue}const{wd,we,h}=info(d);head+=`<th class="${we?'we':''}${h?' hol':''}"${h?` title="${esc(h)}"`:''}><b>${d}</b><small>${WK[wd]}</small></th>`}
-    const rows=vt.map(t=>{let r=`<tr style="--c:${col(t)}"><th>${esc(t.name)}${isSob(t)?'<span class="tag">sobreaviso</span>':''}</th>`;
-      for(let d=1;d<=31;d++){if(d>nd){r+='<td class="x"></td>';continue}const{n,we,h}=info(d),p=off[t.id].get(n),q=rec[t.id].get(n);
-        const c=[we&&'we',h&&'hol',p&&(p.kind==='Férias'?'fe':'lp'),p&&p.status!=='Aprovada'&&'tn',p&&n===dn(p.start)&&'s',p&&n===effEnd(p)&&'e',q&&'rc'].filter(Boolean).join(' ');
-        const x=p||q;
-        const tip=p?`${t.name} · ${p.kind}: ${br(p.start)} a ${br(p.end)} · ${p.status}${p.recall?' · retorno antecipado em '+br(p.recall):''}${p.note?' · '+p.note:''}`
-          :q?`${t.name} · retorno antecipado em ${br(q.recall)} (saldo de ${total(q)-eff(q)} dias de ${q.kind.toLowerCase()})`
-          :`${t.name} · ${br(ds(n))} · clique para registrar`;
-        r+=`<td class="${c}" data-who="${esc(t.id)}" data-d="${ds(n)}"${x?` data-id="${esc(x.id)}"`:''} title="${esc(tip)}"></td>`}
-      return r+'</tr>'}).join('');
-    let tot='<tr class="tot"><th>Afastados</th>';
-    for(let d=1;d<=31;d++){if(d>nd){tot+='<td class="x"></td>';continue}const n=first+d-1,c=cnt(n);tot+=`<td class="${c>=2?'warn':''}${crit(n)?' crit':''}">${c||''}</td>`}
-    return `<table class="cal"><thead>${head}</tr></thead><tbody>${rows}${tot}</tr></tbody></table>`}).join('');
-  const list=inR.length?`<div class="scroll"><table class="list"><thead><tr><th>Servidor</th><th>Tipo</th><th>Período</th><th style="text-align:right">Dias</th><th>Situação</th><th class="o">Observação</th><th class="noprint"></th></tr></thead><tbody>${inR.map(p=>{const t=who(p.who),sal=total(p)-eff(p);
-    return `<tr><td>${esc(t?t.name:p.who)}</td><td class="kind">${esc(p.kind)}</td><td class="d">${br(p.start)} a ${br(p.end)}${p.recall?`<span class="sub">Retorno antecipado em ${br(p.recall)} · saldo de ${sal} ${pl(sal,'dia','dias')}</span>`:''}</td><td class="n">${p.recall?`${eff(p)}<span class="sub">de ${total(p)}</span>`:total(p)}</td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td><td class="o">${esc(p.note)}</td><td class="noprint"><button class="link" data-edit="${esc(p.id)}">Editar</button></td></tr>`}).join('')}</tbody></table></div>`
-    :`<p class="empty">Nenhum período registrado em ${esc(V.label)}. Clique num dia da linha do servidor ou em “Registrar”.</p>`;
+  const alert=warn||cr?`<p class="alert"><strong>${warn}</strong> ${pl(warn,'dia','dias')} com 2 ou mais servidores afastados${sob.length>1?` · <strong>${cr}</strong> ${pl(cr,'dia','dias')} com os dois do sobreaviso afastados ao mesmo tempo`:''} (${esc(calLab())}).</p>`:`<p class="alert">Nenhuma sobreposição de afastamentos em ${esc(calLab())}.</p>`;
+  const opts=[['1','1 mês'],['3','3 meses'],['6','6 meses'],['12','12 meses'],['ano','Ano']];
   $('view').innerHTML=`
 <header class="band top"><div class="wrap">
-<div class="ponly"><b>Férias e licenças da equipe${esc(grpLabel())} · ${esc(pOnly?calLab():V.label)}</b><span>Impresso em ${today.toLocaleDateString('pt-BR')}</span></div>
+<div class="ponly"><b>Férias e licenças da equipe${esc(grpLabel())} · ${esc(calLab())}</b><span>Impresso em ${today.toLocaleDateString('pt-BR')}</span></div>
 <div class="row noprint"><h1>Férias e licenças da equipe</h1>
 <div class="acts"><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="print">Imprimir</button></div></div>
 <div class="flt noprint" role="group" aria-label="Quem mostrar"><span>Mostrar:</span>${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}<span class="sep"></span>${state.team.map(t=>`<button class="tog" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
 <p class="hint noprint" id="hint" hidden>Se a janela de impressão não abrir aqui, abra o arquivo HTML no navegador e use Ctrl+P (A4 paisagem).</p>
-<ul class="team">${team}</ul>${alert}
+<ul class="team noprint">${team}</ul>${alert}
 </div></header>
 <section class="band"><div class="wrap msec${calN>=3?' n3':''}">
-<div><div class="mctl"><button class="rnd" data-cal="prev" aria-label="Mês anterior">‹</button><button class="rnd" data-cal="next" aria-label="Próximo mês">›</button><button class="txt" data-cal="today">Hoje</button><div class="seg" role="group" aria-label="Meses exibidos"><button data-caln="1" aria-pressed="${calN===1}">1 mês</button><button data-caln="3" aria-pressed="${calN===3}">3 meses</button><button data-caln="6" aria-pressed="${calN===6}">6 meses</button></div><label class="chk"><input type="checkbox" id="ponly"${pOnly?' checked':''}> Imprimir só o calendário mensal</label></div>
-<div class="mcals">${Array.from({length:calN},(_,i)=>{const mm=calM+i;return monthCal(calY+Math.floor(mm/12),mm%12)}).join('')}</div>${resumo()}</div>
+<div><div class="mctl"><button class="rnd" data-cal="prev" aria-label="${yearMode?'Ano anterior':'Anterior'}"${calY*12+calM<=tMin()?' disabled':''}>‹</button><button class="rnd" data-cal="next" aria-label="${yearMode?'Próximo ano':'Próximo'}"${calY*12+calM>=tMax()?' disabled':''}>›</button><button class="txt" data-cal="today">Hoje</button><label class="ysel">Ano <select id="ysel">${YEARS.map(y=>`<option${y===calY?' selected':''}>${y}</option>`).join('')}</select></label>${yearMode?'':`<b class="clab">${esc(calLab())}</b>`}<div class="seg" role="group" aria-label="Meses exibidos">${opts.map(([v,l])=>`<button data-caln="${v}" aria-pressed="${calMode()===v}">${l}</button>`).join('')}</div></div>
+<div class="mcals${calN===12?' m12':''}">${Array.from({length:calN},(_,i)=>{const mm=calM+i;return monthCal(calY+Math.floor(mm/12),mm%12)}).join('')}</div>${resumo()}</div>
 <aside class="upcol"${calN>1?' hidden':''}><h3 class="noprint" style="font:700 20px 'Space Grotesk',sans-serif;margin:0 0 6px">Próximos afastamentos</h3>${upcoming()}</aside>
 </div></section>
-<section class="band sec-gantt"><div class="wrap">
-<div class="hrow"><h2>Visão anual</h2><div class="views noprint" role="group" aria-label="Período exibido">${VIEWS.map(v=>`<button data-view="${v.k}" aria-pressed="${v.k===V.k}">${esc(v.label)}</button>`).join('')}</div></div>
-<div class="legend"><span><i style="background:var(--ink)"></i>Férias (cor cheia)</span><span><i style="background-image:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px)"></i>Licença-prêmio (listrado)</span><span><i style="background:var(--ink);opacity:.4"></i>Ainda não aprovado (claro)</span><span>No calendário mensal: cor cheia = férias; contorno + “LP” = licença-prêmio</span><span><i style="background-image:repeating-linear-gradient(135deg,var(--mute) 0 1px,transparent 1px 5px)"></i>Após retorno antecipado</span><span><i style="background:var(--we)"></i>Fim de semana / feriado</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--ink)"></i>2+ afastados</span><span><i style="background:var(--red)"></i>Os dois do sobreaviso afastados</span></div>
-<div class="scroll">${cal}</div>
-</div></section>
-<section class="band sec-list"><div class="wrap"><h2>Períodos registrados · ${esc(V.label)}</h2>${list}</div></section>
-<footer class="band foot"><div class="wrap">Dias contados de forma corrida, início e fim incluídos. Com retorno antecipado, conta-se até a véspera do retorno e o restante fica como saldo. Feriados nacionais e do RS em vermelho no cabeçalho; feriados municipais não incluídos. <span class="noprint" id="st">${esc(statusMsg)}</span></div></footer>`;
+<footer class="band foot"><div class="wrap">No calendário: cor cheia = férias; contorno + “LP” = licença-prêmio; claro = ainda não aprovado. Dias contados de forma corrida, início e fim incluídos. Com retorno antecipado, conta-se até a véspera do retorno e o restante fica como saldo. Feriados nacionais e do RS em vermelho; feriados municipais não incluídos. <span class="noprint" id="st">${esc(statusMsg)}</span></div></footer>`;
 }
 
-function syncP(){document.body.classList.toggle('pcal',pOnly)}
-document.addEventListener('change',e=>{if(e.target.id==='ponly'){pOnly=e.target.checked;try{localStorage.setItem(LS+'-ponly',pOnly?'1':'0')}catch(x){}syncP();render()}});
+document.addEventListener('change',e=>{if(e.target.id==='ysel'){calY=+e.target.value;if(yearMode)calM=0;clampCal();render()}});
 function status(m){statusMsg=m;const e=$('st');if(e)e.textContent=m}
 
 function openForm(p,preset){
@@ -362,7 +342,7 @@ function openForm(p,preset){
   $('fr').value=p?p.recall:'';
   $('fst').value=p?p.status:'Planejada';
   $('fn').value=p?p.note:'';
-  $('ferr').textContent='';
+  $('ferr').textContent='';['fs','fe','fr'].forEach(id=>{$(id).min=Y0+'-01-01';$(id).max=Y1+'-12-31'});
   const del=$('fdel');del.hidden=!p;del.textContent='Excluir';del.dataset.armed='';
   upd();$('ov').hidden=false;setTimeout(()=>($('fs').value?$('fe'):$('fs')).focus(),30);
 }
@@ -382,6 +362,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();
   const id=$('f').dataset.id,w=$('fw').value,s=$('fs').value,en=$('fe').value,r=$('fr').value,err=$('ferr');
   if(!s||!en){err.textContent='Informe a data de início e a de fim.';return}
   if(dn(en)<dn(s)){err.textContent='O fim não pode ser antes do início.';return}
+  if(s<Y0+'-01-01'||en>Y1+'-12-31'){err.textContent=`A agenda cobre de ${Y0} a ${Y1}.`;return}
   if(r&&(dn(r)<=dn(s)||dn(r)>dn(en))){err.textContent='O retorno antecipado precisa cair depois do início e até o fim.';return}
   const rec={id:id||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),who:w,kind:$('fk').value,start:s,end:en,recall:r,status:$('fst').value,note:$('fn').value.trim()};
   const clash=state.periods.find(q=>q.who===w&&q.id!==id&&dn(q.start)<=effEnd(rec)&&effEnd(q)>=dn(s));
@@ -394,9 +375,9 @@ document.addEventListener('click',e=>{
   if(gb||tg){if(gb)sel=new Set(grpIds(gb.dataset.grp));else{const id=tg.dataset.tog;if(sel.has(id)){if(sel.size>1)sel.delete(id)}else sel.add(id)}
     try{localStorage.setItem(LS+'-sel',JSON.stringify([...sel]))}catch(x){}render();return}
   const cb=e.target.closest('[data-cal]');
-  if(cb){const k=cb.dataset.cal;if(k==='today'){calY=TY;calM=TM}else{const t=calY*12+calM+(k==='next'?1:-1);calY=Math.floor(t/12);calM=t%12}render();return}
+  if(cb){const k=cb.dataset.cal;if(k==='today'){calY=TY;calM=yearMode?0:TM}else{const t=calY*12+calM+(k==='next'?1:-1)*(yearMode?12:1);calY=Math.floor(t/12);calM=t%12}clampCal();render();return}
   const cn=e.target.closest('[data-caln]');
-  if(cn){calN=+cn.dataset.caln;try{localStorage.setItem(LS+'-caln',String(calN))}catch(x){}render();return}
+  if(cn){const v=cn.dataset.caln;if(v==='ano'){yearMode=true;calN=12;calM=0}else{if(yearMode&&calY===TY)calM=TM;yearMode=false;calN=+v}try{localStorage.setItem(LS+'-caln',v)}catch(x){}clampCal();render();return}
   const v=e.target.closest('[data-view]');
   if(v){viewK=v.dataset.view;try{localStorage.setItem(LS+'-vis',viewK)}catch(x){}render();return}
   const a=e.target.closest('[data-act]');
@@ -500,7 +481,7 @@ async function initSupabase(){
   }
 }
 
-render();syncP();
+render();document.body.classList.add('pcal');
 initSupabase();
 }
 </script>
