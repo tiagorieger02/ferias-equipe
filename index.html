@@ -2,7 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Férias da Fiscalização · SEMA</title>
 <link rel="icon" type="image/png" href="icone-128.png">
 <link rel="apple-touch-icon" href="icone.png">
@@ -158,6 +160,50 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-r
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btns span{flex:1}
 @media(max-width:600px){.two{grid-template-columns:1fr}.list{font-size:14px}.list .o{display:none}}
+@media(max-width:600px){
+.band{padding:14px 12px}
+.top{padding-block:12px}
+h1{font-size:20px}
+.row{flex-wrap:wrap;gap:6px}
+.acts{width:100%;gap:6px;flex-wrap:nowrap;align-items:center;justify-content:space-between}
+.acts .pri{white-space:nowrap}
+.acts [data-act=print]{display:none}
+.pri,.ghost{min-height:38px;padding:0 12px;font-size:14px}
+.auth{font-size:13px;white-space:nowrap}
+.flt,.team{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}
+.flt::-webkit-scrollbar,.team::-webkit-scrollbar{display:none}
+.flt>*{flex:none}.flt button{min-height:34px;font-size:13px;padding:0 10px}
+.team{gap:16px;margin-top:10px}.team li{flex:none;min-width:120px}
+.alert{font-size:13px;margin-top:8px}
+.mctl{gap:6px}
+.mctl .rnd{width:40px;height:40px}
+.mctl .txt{min-height:40px;padding:0 10px}
+.ysel select{min-height:40px}
+.clab{order:8;width:100%;margin:2px 0 0}
+.seg{order:9;margin-left:0;width:100%}
+.seg button{flex:1;padding:0 2px;white-space:nowrap;font-size:13px}
+.mcals{gap:12px}
+.mcal{padding:8px;border-radius:10px}
+.mg{gap:2px}
+.md{min-height:46px;padding:2px;gap:2px;border-radius:6px}
+.md .pp{height:6px;min-height:0;font-size:0;line-height:0;padding:0;border-radius:3px;pointer-events:none;box-shadow:none}
+.md .pp.lp{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 6px)}
+.rs thead{display:none}
+.rs,.rs tbody{display:block}
+.rs tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"s n" "p st" "k k";gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rs td{border:0;padding:0}
+.rs td:nth-child(1){grid-area:s;font-weight:600}
+.rs td:nth-child(2){grid-area:k;font-size:13px;color:var(--mute)}
+.rs td:nth-child(3){grid-area:p;font-size:14px;white-space:normal}
+.rs td:nth-child(4){grid-area:n}
+.rs td:nth-child(5){grid-area:st;text-align:right}
+.rs td:nth-child(6){display:none}
+.ov{place-items:end center;padding:0}
+.ov .card{width:100%;border-radius:18px 18px 0 0;max-height:90vh;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+}
+.dlist{list-style:none;margin:0;padding:0}
+.dlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.dlist li .dot{margin-top:5px}.dlist li span{grid-column:2;font-size:14px;color:var(--mute)}
 @page{size:A4 landscape;margin:8mm}
 @media print{
   :root{color-scheme:light}
@@ -246,6 +292,8 @@ const PAL=['#2563eb','#c026d3','#ea7a12','#0d9488','#7c3aed','#dc2626','#65a30d'
 const col=t=>{const i=Math.max(0,state.team.indexOf(t));return t&&/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:PAL[i%PAL.length]};
 const abbr=t=>(t.abbr||t.name||'?').slice(0,3);
 let calY=TY,calM=TM,calN=3,yearMode=false,pOnly=true;
+const isMob=()=>matchMedia('(max-width:600px)').matches;
+try{if(!localStorage.getItem(LS+'-caln')&&isMob())calN=1}catch(e){}
 let sel=new Set(state.team.map(t=>t.id));
 try{const v=JSON.parse(localStorage.getItem(LS+'-sel')||'null');if(Array.isArray(v)){const f=v.filter(id=>who(id));if(f.length)sel=new Set(f)}}catch(e){}
 const VT=()=>state.team.filter(t=>sel.has(t.id));
@@ -339,6 +387,13 @@ function render(){
 document.addEventListener('change',e=>{if(e.target.id==='ysel'){calY=+e.target.value;if(yearMode)calM=0;clampCal();render()}});
 function status(m){statusMsg=m;const e=$('st');if(e)e.textContent=m}
 
+const dov=document.createElement('div');dov.className='ov';dov.id='dov';dov.hidden=true;dov.innerHTML='<div class="card" id="dcard"></div>';document.body.appendChild(dov);
+function openDay(d){
+  const n=dn(d),wd=new Date(n*864e5).getUTCDay(),h=hol(n),L=offOn(n);
+  const items=L.length?'<ul class="dlist">'+L.map(p=>{const t=who(p.who);return `<li data-edit="${esc(p.id)}"><i class="dot" style="--c:${col(t)}"></i><b>${esc(t.name)} · ${esc(p.kind)}</b><span>${br(p.start)} a ${br(ds(effEnd(p)))} · ${esc(p.status)}</span></li>`}).join('')+'</ul>':'<p class="mute">Ninguém afastado neste dia.</p>';
+  $('dcard').innerHTML=`<h2>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][wd]}, ${br(d)}</h2>${h?`<p class="err">${esc(h)}</p>`:''}${items}<div class="btns"><button type="button" class="ghost" id="dclose">Fechar</button><span></span><button type="button" class="pri" data-newday="${d}">+ Registrar</button></div>`;
+  dov.hidden=false;
+}
 function openForm(p,preset){
   if(!session){openLogin();return}
   const f=$('f');f.dataset.id=p?p.id:'';
@@ -363,7 +418,7 @@ function upd(){const s=$('fs').value,e=$('fe').value,r=$('fr').value;
 ['fs','fe','fr'].forEach(id=>$(id).addEventListener('input',upd));
 $('fc').addEventListener('click',closeForm);
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeForm()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeForm()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)closeForm();if(!$('dov').hidden)$('dov').hidden=true}});
 $('fdel').addEventListener('click',()=>{const b=$('fdel');
   if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Confirmar exclusão';return}
   const id=$('f').dataset.id;dbDelete(id)});
@@ -394,10 +449,13 @@ document.addEventListener('click',e=>{
     if(k==='print'){try{window.print()}catch(x){}if(inFrame){const h=$('hint');if(h)h.hidden=false}}
     return}
   const ed=e.target.closest('[data-edit]');
-  if(ed){const p=state.periods.find(q=>q.id===ed.dataset.edit);if(p)openForm(p);return}
+  if(ed){const p=state.periods.find(q=>q.id===ed.dataset.edit);$('dov').hidden=true;if(p)openForm(p);return}
   const td=e.target.closest('td[data-who]');
   const md=e.target.closest('.md[data-d]');
-  if(md){openForm(null,{start:md.dataset.d});return}
+  if(md){isMob()?openDay(md.dataset.d):openForm(null,{start:md.dataset.d});return}
+  const nd=e.target.closest('[data-newday]');
+  if(nd){$('dov').hidden=true;openForm(null,{start:nd.dataset.newday});return}
+  if(e.target.id==='dov'||e.target.id==='dclose'){$('dov').hidden=true;return}
   if(td&&td.closest('#view')){const p=td.dataset.id&&state.periods.find(q=>q.id===td.dataset.id);p?openForm(p):openForm(null,{who:td.dataset.who,start:td.dataset.d})}
 });
 

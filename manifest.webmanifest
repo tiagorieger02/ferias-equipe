@@ -1,0 +1,12 @@
+{
+  "name": "Férias da Fiscalização · SEMA",
+  "short_name": "Férias SEMA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#b8f5d0",
+  "icons": [
+    { "src": "icone-128.png", "sizes": "128x128", "type": "image/png" },
+    { "src": "icone.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
