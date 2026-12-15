@@ -263,7 +263,7 @@ h1{font-size:20px}
 </head>
 <body>
 <div id="app"></div>
-<script type="application/json" id="state">{"team":[{"id":"tiago","name":"Tiago","abbr":"TI","color":"#2563eb","role":"Fiscalização"},{"id":"marcia","name":"Márcia","abbr":"MÁ","color":"#c026d3","role":"Fiscalização"},{"id":"evandro","name":"Evandro","abbr":"EV","color":"#ea7a12","role":"Fiscalização"},{"id":"fernando","name":"Fernando","abbr":"FE","color":"#0d9488","role":"Sobreaviso"},{"id":"marco","name":"Marco","abbr":"MC","color":"#7c3aed","role":"Sobreaviso"}],"periods":[]}</script>
+<script type="application/json" id="state">{"team":[{"id":"tiago","name":"Tiago","abbr":"TI","color":"#2563eb","role":"Fiscalização · Sobreaviso"},{"id":"marcia","name":"Márcia","abbr":"MÁ","color":"#c026d3","role":"Fiscalização"},{"id":"evandro","name":"Evandro","abbr":"EV","color":"#ea7a12","role":"Fiscalização"},{"id":"fernando","name":"Fernando","abbr":"FE","color":"#0d9488","role":"Sobreaviso"},{"id":"marco","name":"Marco","abbr":"MC","color":"#7c3aed","role":"Sobreaviso"}],"periods":[]}</script>
 <script>
 /* === CONFIGURAÇÃO DO SUPABASE === (Project Settings → API) */
 window.SB_URL='https://ewaxrvywnniwxcfwnsqi.supabase.co';
@@ -296,7 +296,7 @@ const br=s=>String(s).split('-').reverse().join('/');
 const total=p=>dn(p.end)-dn(p.start)+1;
 const effEnd=p=>p.recall?dn(p.recall)-1:dn(p.end);
 const eff=p=>effEnd(p)-dn(p.start)+1;
-const isSob=t=>/sobreaviso/i.test(t.role||'');
+const isSob=t=>/sobreaviso/i.test(t.role||''),isFisc=t=>/fiscaliza/i.test(t.role||'');
 const who=id=>state.team.find(t=>t.id===id);
 const PAL=['#2563eb','#c026d3','#ea7a12','#0d9488','#7c3aed','#dc2626','#65a30d'];
 const col=t=>{const i=Math.max(0,state.team.indexOf(t));return t&&/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:PAL[i%PAL.length]};
@@ -307,7 +307,7 @@ try{if(!localStorage.getItem(LS+'-caln')&&isMob())calN=1}catch(e){}
 let sel=new Set(state.team.map(t=>t.id));
 try{const v=JSON.parse(localStorage.getItem(LS+'-sel')||'null');if(Array.isArray(v)){const f=v.filter(id=>who(id));if(f.length)sel=new Set(f)}}catch(e){}
 const VT=()=>state.team.filter(t=>sel.has(t.id));
-const grpIds=g=>state.team.filter(t=>g==='all'||(g==='sob'?isSob(t):!isSob(t))).map(t=>t.id);
+const grpIds=g=>state.team.filter(t=>g==='all'||(g==='sob'?isSob(t):isFisc(t))).map(t=>t.id);
 const sameSet=a=>a.length===sel.size&&a.every(id=>sel.has(id));
 const grpLabel=()=>sameSet(grpIds('all'))?'':sameSet(grpIds('fisc'))?' · Fiscalização':sameSet(grpIds('sob'))?' · Sobreaviso':' · '+VT().map(t=>t.name).join(', ');
 try{const v=localStorage.getItem(LS+'-caln');if(v==='ano'){yearMode=true;calN=12;calM=0}else if(['1','3','6','12'].includes(v))calN=+v}catch(e){}
@@ -371,11 +371,11 @@ function render(){
   state.periods.forEach(p=>{if(!off[p.who])return;for(let n=Math.max(dn(p.start),r0);n<=Math.min(effEnd(p),r1);n++)off[p.who].set(n,p)});
   const sob=vt.filter(isSob).map(t=>t.id);
   const cnt=n=>vt.filter(t=>off[t.id].has(n)).length;
-  const crit=n=>sob.length>1&&sob.every(id=>off[id].has(n));
+  const crit=n=>sob.length>1&&sob.filter(id=>off[id].has(n)).length>=2;
   let warn=0,cr=0;for(let n=r0;n<=r1;n++){if(cnt(n)>=2)warn++;if(crit(n))cr++}
   const team=vt.map(t=>{let fe=0,lp=0;off[t.id].forEach(p=>p.kind==='Férias'?fe++:lp++);
     return `<li><b><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</b><span class="num">${fe} <small>${pl(fe,'dia','dias')} de férias</small></span>${lp?`<span> · ${lp} de LP</span>`:''}<br><span>${esc(t.role)}</span></li>`}).join('');
-  const alert=warn||cr?`<p class="alert"><strong>${warn}</strong> ${pl(warn,'dia','dias')} com 2 ou mais servidores afastados${sob.length>1?` · <strong>${cr}</strong> ${pl(cr,'dia','dias')} com os dois do sobreaviso afastados ao mesmo tempo`:''} (${esc(calLab())}).</p>`:`<p class="alert">Nenhuma sobreposição de afastamentos em ${esc(calLab())}.</p>`;
+  const alert=warn||cr?`<p class="alert"><strong>${warn}</strong> ${pl(warn,'dia','dias')} com 2 ou mais servidores afastados${sob.length>1?` · <strong>${cr}</strong> ${pl(cr,'dia','dias')} com 2 ou mais do sobreaviso afastados ao mesmo tempo`:''} (${esc(calLab())}).</p>`:`<p class="alert">Nenhuma sobreposição de afastamentos em ${esc(calLab())}.</p>`;
   const opts=[['1','1 mês'],['3','3 meses'],['6','6 meses'],['12','12 meses'],['ano','Ano']];
   $('view').innerHTML=`
 <header class="band top"><div class="wrap">
