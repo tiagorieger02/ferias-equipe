@@ -88,6 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,td:focus-visible{o
 .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;font-weight:500;width:100%;justify-content:flex-end}
 .chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ink)}
 .mcals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.mcals+.mcals{margin-top:16px}
 .mcal{border:1px solid var(--line);border-radius:14px;padding:12px;container-type:inline-size}
 .mh{font:700 18px "Space Grotesk",sans-serif;margin:0 0 8px}
 .mh small{font:500 13px Inter,sans-serif;color:var(--mute)}
@@ -193,6 +194,7 @@ h1{font-size:20px}
 .seg{order:9;margin-left:0;width:100%}
 .seg button{flex:1;padding:0 2px;white-space:nowrap;font-size:13px}
 .mcals{gap:12px}
+.mcals+.mcals{margin-top:12px}
 .mcal{padding:8px;border-radius:10px}
 .mg{gap:2px}
 .md{min-height:46px;padding:2px;gap:2px;border-radius:6px}
@@ -287,16 +289,13 @@ h1{font-size:20px}
   body.pcal .msec{break-after:auto}
   body.pcal .sec-gantt,body.pcal .sec-list,body.pcal .foot,body.pcal .alert,body.pcal .team{display:none!important}
   body.pcal .md{min-height:20px}
-  .mcals.m12{grid-template-columns:repeat(4,1fr)}
-  .m12+.resumo{break-before:page;margin-top:0}
-  .m12 .md{min-height:15px}.m12 .pp{font-size:6.5px;line-height:1.4}.m12 .mh{font-size:10px}
-  .mcals.c1{grid-template-columns:1fr}
-  .c1 .mcal{padding:8px 10px}.c1 .mh{font-size:20px;margin-bottom:6px}.c1 .wd{font-size:12px}.c1 .dn{font-size:14px}
-  body.pcal .c1 .md{min-height:94px;padding:4px;gap:3px}.c1 .pp{font-size:12px;line-height:1.5;padding:0 6px;border-radius:4px}
-  body.pcal .c1+.resumo{break-before:page}
-  .c3 .mh{font-size:15px}.c3 .dn{font-size:11px}body.pcal .c3 .md{min-height:66px;padding:2px}.c3 .pp{font-size:8.5px;line-height:1.45}
-  body.pcal .c6 .md{min-height:31px}.c6 .pp{font-size:7.5px;line-height:1.4}
-  body.pcal .c12 .md{min-height:26px}
+  body.pcal .mcals.c1{grid-template-columns:1fr}
+  body.pcal .mcals.c3,body.pcal .mcals.c6,body.pcal .mcals.c12{grid-template-columns:repeat(3,1fr)}
+  body.pcal .mcals+.mcals{break-before:page;margin-top:0}
+  body.pcal .c1 .mcal{padding:6px 10px}body.pcal .c1 .mh{font-size:16px;margin-bottom:4px}body.pcal .c1 .wd{font-size:11px}body.pcal .c1 .dn{font-size:12px}
+  body.pcal .c1 .md{min-height:17mm;padding:3px;gap:2px}body.pcal .c1 .pp{font-size:10.5px;line-height:1.5;padding:0 5px;border-radius:4px}
+  body.pcal .c3 .mh{font-size:13px}body.pcal .c3 .dn{font-size:10px}body.pcal .c3 .md{min-height:12.5mm;padding:2px}body.pcal .c3 .pp{font-size:8px;line-height:1.45}
+  body.pcal .c6 .md,body.pcal .c12 .md{min-height:8.5mm}body.pcal .c6 .pp,body.pcal .c12 .pp{font-size:7px;line-height:1.4}
   body.pcal .mcal{padding:4px 6px}
   body.pcal .mh{font-size:11px;margin:0 0 2px}
   body.pcal .ponly{margin-bottom:5px}
@@ -444,7 +443,7 @@ function render(){
 </div></header>
 <section class="band"><div class="wrap msec${calN>=3?' n3':''}">
 <div><div class="mctl"><button class="rnd" data-cal="prev" aria-label="${yearMode?'Ano anterior':'Anterior'}"${calY*12+calM<=tMin()?' disabled':''}>‹</button><button class="rnd" data-cal="next" aria-label="${yearMode?'Próximo ano':'Próximo'}"${calY*12+calM>=tMax()?' disabled':''}>›</button><button class="txt" data-cal="today">Hoje</button><label class="ysel">Ano <select id="ysel">${YEARS.map(y=>`<option${y===calY?' selected':''}>${y}</option>`).join('')}</select></label>${yearMode?'':`<b class="clab">${esc(calLab())}</b>`}<div class="seg" role="group" aria-label="Meses exibidos">${opts.map(([v,l])=>`<button data-caln="${v}" aria-pressed="${calMode()===v}">${l}</button>`).join('')}</div></div>
-<div class="mcals c${calN}${calN===12?' m12':''}">${Array.from({length:calN},(_,i)=>{const mm=calM+i;return monthCal(calY+Math.floor(mm/12),mm%12)}).join('')}</div>${resumo()}</div>
+${Array.from({length:Math.ceil(calN/6)},(_,g)=>`<div class="mcals c${calN}${calN===12?' m12':''}">${Array.from({length:Math.min(6,calN-g*6)},(_,i)=>{const mm=calM+g*6+i;return monthCal(calY+Math.floor(mm/12),mm%12)}).join('')}</div>`).join('')}${resumo()}</div>
 <aside class="upcol"${calN>1?' hidden':''}><h3 class="noprint" style="font:700 20px 'Space Grotesk',sans-serif;margin:0 0 6px">Próximos afastamentos</h3>${upcoming()}</aside>
 </div></section>
 <footer class="band foot"><div class="wrap">No calendário: cor cheia = férias; contorno + “LP” = licença-prêmio; claro = ainda não aprovado. Dias contados de forma corrida, início e fim incluídos. Com retorno antecipado, conta-se até a véspera do retorno e o restante fica como saldo. Feriados nacionais e do RS em vermelho; feriados municipais não incluídos. <span class="noprint" id="st">${esc(statusMsg)}</span></div></footer>`;
