@@ -223,6 +223,26 @@ h1{font-size:20px}
 .rnote{font-size:12px}
 .rtot td.n,.rdet td.n{font-family:Inter,sans-serif}
 .rtot td:first-child,.rdet td:first-child,.rdet td:nth-child(2){white-space:nowrap}
+.rcard .rhead h2{font-size:clamp(20px,5vw,26px)}
+@media(max-width:600px){
+.rcard{gap:10px}
+.rpre{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+.rpre::-webkit-scrollbar{display:none}
+.rpre button{flex:none;min-height:34px;font-size:13px;padding:0 12px}
+.rcard .two{grid-template-columns:1fr 1fr;gap:8px}
+.rcard .two input{padding:0 8px;font-size:15px}
+.rinfo{font-size:13px}
+.rtot thead,.rdet thead{display:none}
+.rtot,.rtot tbody,.rdet,.rdet tbody{display:block;min-width:0}
+.rtot tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rdet tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"s k" "p p" "q q" "c u" "st st" "o o";gap:3px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rtot td,.rdet td{border:0;padding:0;text-align:left!important;white-space:normal!important;font-size:14px}
+.rtot td:first-child{grid-column:1/-1;font-weight:600;font-size:15px}
+.rdet td:nth-child(1){grid-area:s;font-weight:600;font-size:15px}.rdet td:nth-child(2){grid-area:k;color:var(--mute);font-size:13px;text-align:right!important}
+.rdet td:nth-child(3){grid-area:p}.rdet td:nth-child(4){grid-area:q}.rdet td:nth-child(5){grid-area:c}.rdet td:nth-child(6){grid-area:u}.rdet td:nth-child(7){grid-area:st}
+.rdet td.o{display:block;grid-area:o;color:var(--mute);font-size:13px}.rdet td.o:empty{display:none}
+.rtot td[data-l]::before,.rdet td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font:400 13px Inter,sans-serif}
+}
 .dlist{list-style:none;margin:0;padding:0}
 .dlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .dlist li .dot{margin-top:5px}.dlist li span{grid-column:2;font-size:14px;color:var(--mute)}
@@ -260,6 +280,13 @@ h1{font-size:20px}
   .mcals.m12{grid-template-columns:repeat(4,1fr)}
   .m12+.resumo{break-before:page;margin-top:0}
   .m12 .md{min-height:15px}.m12 .pp{font-size:6.5px;line-height:1.4}.m12 .mh{font-size:10px}
+  .mcals.c1{grid-template-columns:1fr}
+  .c1 .mcal{padding:8px 10px}.c1 .mh{font-size:20px;margin-bottom:6px}.c1 .wd{font-size:12px}.c1 .dn{font-size:14px}
+  body.pcal .c1 .md{min-height:94px;padding:4px;gap:3px}.c1 .pp{font-size:12px;line-height:1.5;padding:0 6px;border-radius:4px}
+  body.pcal .c1+.resumo{break-before:page}
+  .c3 .mh{font-size:15px}.c3 .dn{font-size:11px}body.pcal .c3 .md{min-height:66px;padding:2px}.c3 .pp{font-size:8.5px;line-height:1.45}
+  body.pcal .c6 .md{min-height:31px}.c6 .pp{font-size:7.5px;line-height:1.4}
+  body.pcal .c12 .md{min-height:26px}
   body.pcal .mcal{padding:4px 6px}
   body.pcal .mh{font-size:11px;margin:0 0 2px}
   body.pcal .ponly{margin-bottom:5px}
@@ -407,7 +434,7 @@ function render(){
 </div></header>
 <section class="band"><div class="wrap msec${calN>=3?' n3':''}">
 <div><div class="mctl"><button class="rnd" data-cal="prev" aria-label="${yearMode?'Ano anterior':'Anterior'}"${calY*12+calM<=tMin()?' disabled':''}>‹</button><button class="rnd" data-cal="next" aria-label="${yearMode?'Próximo ano':'Próximo'}"${calY*12+calM>=tMax()?' disabled':''}>›</button><button class="txt" data-cal="today">Hoje</button><label class="ysel">Ano <select id="ysel">${YEARS.map(y=>`<option${y===calY?' selected':''}>${y}</option>`).join('')}</select></label>${yearMode?'':`<b class="clab">${esc(calLab())}</b>`}<div class="seg" role="group" aria-label="Meses exibidos">${opts.map(([v,l])=>`<button data-caln="${v}" aria-pressed="${calMode()===v}">${l}</button>`).join('')}</div></div>
-<div class="mcals${calN===12?' m12':''}">${Array.from({length:calN},(_,i)=>{const mm=calM+i;return monthCal(calY+Math.floor(mm/12),mm%12)}).join('')}</div>${resumo()}</div>
+<div class="mcals c${calN}${calN===12?' m12':''}">${Array.from({length:calN},(_,i)=>{const mm=calM+i;return monthCal(calY+Math.floor(mm/12),mm%12)}).join('')}</div>${resumo()}</div>
 <aside class="upcol"${calN>1?' hidden':''}><h3 class="noprint" style="font:700 20px 'Space Grotesk',sans-serif;margin:0 0 6px">Próximos afastamentos</h3>${upcoming()}</aside>
 </div></section>
 <footer class="band foot"><div class="wrap">No calendário: cor cheia = férias; contorno + “LP” = licença-prêmio; claro = ainda não aprovado. Dias contados de forma corrida, início e fim incluídos. Com retorno antecipado, conta-se até a véspera do retorno e o restante fica como saldo. Feriados nacionais e do RS em vermelho; feriados municipais não incluídos. <span class="noprint" id="st">${esc(statusMsg)}</span></div></footer>`;
@@ -444,8 +471,8 @@ function renderReport(){
   if(!err){$('rout').innerHTML='<p class="err">Escolha as datas de início e fim do período.</p>';return}
   const {A,B,vt,rows}=repData();
   const tot=vt.map(t=>{const r=rows.filter(x=>x.t===t),f=r.filter(x=>x.p.kind==='Férias'),l=r.filter(x=>x.p.kind!=='Férias'),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
-    return `<tr><td><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</td><td class="n">${sum(f,'corr')}</td><td class="n">${sum(f,'ut')}</td><td class="n">${sum(l,'corr')}</td><td class="n">${sum(l,'ut')}</td></tr>`}).join('');
-  const det=rows.length?`<div class="scroll"><table class="list rdet"><thead><tr><th>Servidor</th><th>Tipo</th><th>Período</th><th>No período consultado</th><th style="text-align:right">Corridos</th><th style="text-align:right">Úteis</th><th>Situação</th><th class="o">Observação</th></tr></thead><tbody>${rows.map(x=>`<tr><td><i class="dot" style="--c:${col(x.t)}"></i>${esc(x.t.name)}</td><td>${esc(x.p.kind)}</td><td class="d">${br(x.p.start)} a ${br(x.p.end)}${x.p.recall?`<span class="sub">Retorno antecipado em ${br(x.p.recall)}</span>`:''}</td><td class="d">${br(ds(x.f))} a ${br(ds(x.to))}</td><td class="n">${x.corr}</td><td class="n">${x.ut}</td><td>${esc(x.p.status)}</td><td class="o">${esc(x.p.note)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhum afastamento nesse período.</p>';
+    return `<tr><td><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</td><td class="n" data-l="Férias corridos">${sum(f,'corr')}</td><td class="n" data-l="Férias úteis">${sum(f,'ut')}</td><td class="n" data-l="LP corridos">${sum(l,'corr')}</td><td class="n" data-l="LP úteis">${sum(l,'ut')}</td></tr>`}).join('');
+  const det=rows.length?`<div class="scroll"><table class="list rdet"><thead><tr><th>Servidor</th><th>Tipo</th><th>Período</th><th>No período consultado</th><th style="text-align:right">Corridos</th><th style="text-align:right">Úteis</th><th>Situação</th><th class="o">Observação</th></tr></thead><tbody>${rows.map(x=>`<tr><td><i class="dot" style="--c:${col(x.t)}"></i>${esc(x.t.name)}</td><td>${esc(x.p.kind)}</td><td class="d" data-l="Período">${br(x.p.start)} a ${br(x.p.end)}${x.p.recall?`<span class="sub">Retorno antecipado em ${br(x.p.recall)}</span>`:''}</td><td class="d" data-l="No período">${br(ds(x.f))} a ${br(ds(x.to))}</td><td class="n" data-l="Corridos">${x.corr}</td><td class="n" data-l="Úteis">${x.ut}</td><td data-l="Situação">${esc(x.p.status)}</td><td class="o">${esc(x.p.note)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhum afastamento nesse período.</p>';
   $('rout').innerHTML=`<p class="rinfo"><b>Período:</b> ${br(ds(A))} a ${br(ds(B))} · <b>Equipe:</b> ${esc(grpLabel().replace(/^ · /,'')||'Equipe toda')} · emitido em ${today.toLocaleDateString('pt-BR')}</p>
 <h3 class="rh">Totais por servidor</h3><div class="scroll"><table class="list rtot"><thead><tr><th>Servidor</th><th style="text-align:right">Férias (corridos)</th><th style="text-align:right">Férias (úteis)</th><th style="text-align:right">Licença-prêmio (corridos)</th><th style="text-align:right">Licença-prêmio (úteis)</th></tr></thead><tbody>${tot}</tbody></table></div>
 <h3 class="rh">Afastamentos (${rows.length})</h3>${det}
