@@ -260,6 +260,8 @@ h1{font-size:20px}
 .pcard{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;width:min(420px,100%);display:grid;gap:10px}
 .pcard h2{margin:0}.pcard .mute{word-break:break-all}
 .pbtns{display:grid;gap:8px}.pbtns button{min-height:46px;width:100%}
+.pbtns button{transition:background .15s,color .15s}.pbtns button.on{background:#0d9488!important;border-color:#0d9488!important;color:#fff!important}
+.pbtns button:active{transform:scale(.98)}
 @media(max-width:600px){#pbox{place-items:end center;padding:0}.pcard{width:100%;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}}
 @media print{#pbox{display:none!important}}
 .dlist{list-style:none;margin:0;padding:0}
@@ -643,8 +645,11 @@ pbox.addEventListener('click',async e=>{
   if(a==='close'){pbox.hidden=true;return}
   if(a==='print'){doPrint();return}
   if(!pdfFile)return;
-  if(a==='share'){try{await navigator.share({files:[pdfFile],title:pdfFile.name})}catch(x){}return}
-  if(a==='save'){const u=URL.createObjectURL(pdfFile),l=document.createElement('a');l.href=u;l.download=pdfFile.name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1000)}
+  if(b.dataset.busy)return;
+  const label=b.textContent,done=(txt,ms)=>{b.textContent=txt;setTimeout(()=>{b.textContent=label;b.classList.remove('on');delete b.dataset.busy},ms)};
+  b.dataset.busy='1';b.classList.add('on');
+  if(a==='share'){b.textContent='Abrindo…';try{await navigator.share({files:[pdfFile],title:pdfFile.name});done('✓ Enviado',2500)}catch(x){done(x&&x.name==='AbortError'?'Cancelado':'Não foi possível compartilhar',2000)}return}
+  if(a==='save'){b.textContent='Salvando…';const u=URL.createObjectURL(pdfFile),l=document.createElement('a');l.href=u;l.download=pdfFile.name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},4000);setTimeout(()=>done('✓ Salvo em Downloads',4000),600)}
 });
 window.addEventListener('afterprint',()=>document.body.classList.remove('prep'));
 $('rcsv').addEventListener('click',()=>{
