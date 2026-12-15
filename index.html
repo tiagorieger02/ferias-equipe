@@ -166,9 +166,9 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-r
 .top{padding-block:12px}
 h1{font-size:20px}
 .row{flex-wrap:wrap;gap:6px}
-.acts{width:100%;gap:6px;flex-wrap:nowrap;align-items:center;justify-content:space-between}
-.acts .pri{white-space:nowrap}
-.acts [data-act=print]{display:none}
+.acts{width:100%;gap:6px;flex-wrap:wrap;align-items:center}
+.acts .auth{width:100%}
+.acts .pri,.acts .ghost{white-space:nowrap;flex:1}
 .pri,.ghost{min-height:38px;padding:0 12px;font-size:14px}
 .auth{font-size:13px;white-space:nowrap}
 .flt{flex-wrap:wrap;gap:6px}
@@ -211,11 +211,27 @@ h1{font-size:20px}
 .ov{place-items:end center;padding:0}
 .ov .card{width:100%;border-radius:18px 18px 0 0;max-height:90vh;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 }
+.rcard{width:min(1000px,100%);gap:12px}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rpre{display:flex;flex-wrap:wrap;gap:6px}
+.rpre button{min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-size:14px}
+.rpre button:hover{border-color:var(--ink)}
+.rinfo{margin:0;font-size:14px}
+.rh{font:700 17px "Space Grotesk",Inter,sans-serif;margin:8px 0 4px}
+.rnote{font-size:12px}
+.rtot td.n,.rdet td.n{font-family:Inter,sans-serif}
+.rtot td:first-child,.rdet td:first-child,.rdet td:nth-child(2){white-space:nowrap}
 .dlist{list-style:none;margin:0;padding:0}
 .dlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .dlist li .dot{margin-top:5px}.dlist li span{grid-column:2;font-size:14px;color:var(--mute)}
 @page{size:A4 landscape;margin:8mm}
 @media print{
+  body.prep #view,body.prep #ov,body.prep #dov,body.prep #lov{display:none!important}
+  body.prep #rov.ov{display:block!important;position:static;background:none;padding:0}
+  body.prep .rcard{width:auto;max-height:none;overflow:visible;padding:0;border-radius:0;box-shadow:none;display:block}
+  body.prep .rcard .scroll{overflow:visible}
+  body.prep .list{font-size:10px}
+  body.prep .rh{font-size:13px;margin:10px 0 4px}
   :root{color-scheme:light}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-size:10px;background:#fff;color:#000}
@@ -365,6 +381,7 @@ app.innerHTML=`<div id="view"></div>
 const $=id=>document.getElementById(id);
 
 function render(){
+  if(typeof rov!=='undefined'&&!rov.hidden)setTimeout(renderReport);
   const vt=VT();
   const r0=Date.UTC(calY,calM,1)/864e5,r1=Date.UTC(calY,calM+calN,0)/864e5;
   const off={};vt.forEach(t=>off[t.id]=new Map());
@@ -381,7 +398,7 @@ function render(){
 <header class="band top"><div class="wrap">
 <div class="ponly"><b>Férias e licenças da equipe${esc(grpLabel())} · ${esc(calLab())}</b><span>Impresso em ${today.toLocaleDateString('pt-BR')}</span></div>
 <div class="row noprint"><h1>Férias e licenças da equipe</h1>
-<div class="acts"><span id="auth" class="auth"></span><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="print">Imprimir</button></div></div>
+<div class="acts"><span id="auth" class="auth"></span><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="report">Relatório</button><button class="ghost" data-act="print">PDF / Imprimir</button></div></div>
 <div class="flt noprint" role="group" aria-label="Quem mostrar"><span class="flab">Mostrar:</span><span class="gseg">${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button class="gbtn" data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}</span><span class="sep"></span>${state.team.map(t=>`<button class="tog" style="--c:${col(t)}" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
 <p class="hint noprint" id="hint" hidden>Se a janela de impressão não abrir aqui, abra o arquivo HTML no navegador e use Ctrl+P (A4 paisagem).</p>
 <ul class="team noprint">${team}</ul>${alert}
@@ -404,6 +421,56 @@ function openDay(d){
   $('dcard').innerHTML=`<h2>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][wd]}, ${br(d)}</h2>${h?`<p class="err">${esc(h)}</p>`:''}${items}<div class="btns"><button type="button" class="ghost" id="dclose">Fechar</button><span></span><button type="button" class="pri" data-newday="${d}">+ Registrar</button></div>`;
   dov.hidden=false;
 }
+const rov=document.createElement('div');rov.className='ov';rov.id='rov';rov.hidden=true;
+rov.innerHTML=`<div class="card rcard">
+<div class="rhead"><h2>Relatório de férias e licenças</h2><button type="button" class="link noprint" id="rclose">Fechar</button></div>
+<div class="rpre noprint">${[['m0','Este mês'],['m-1','Mês passado'],['y0','Este ano'],['y-1','Ano passado'],['n12','Próximos 12 meses'],['cal','Período do calendário']].map(([k,l])=>`<button type="button" data-rp="${k}">${l}</button>`).join('')}</div>
+<div class="two noprint"><label>De<input type="date" id="ra"></label><label>Até<input type="date" id="rb"></label></div>
+<div id="rout"></div>
+<div class="btns noprint"><button type="button" class="ghost" id="rcsv">Exportar planilha (CSV)</button><span></span><button type="button" class="pri" id="rprint">PDF / Imprimir</button></div>
+</div>`;
+document.body.appendChild(rov);
+const uteis=(a,b)=>{let c=0;for(let n=a;n<=b;n++){const w=new Date(n*864e5).getUTCDay();if(w&&w!==6&&!hol(n))c++}return c};
+function repData(){
+  const A=dn($('ra').value),B=dn($('rb').value),vt=VT();
+  const rows=state.periods.filter(p=>sel.has(p.who)&&who(p.who)&&dn(p.start)<=B&&effEnd(p)>=A).map(p=>{const f=Math.max(dn(p.start),A),t=Math.min(effEnd(p),B);return{p,t:who(p.who),f,to:t,corr:t-f+1,ut:uteis(f,t)}})
+    .sort((x,y)=>x.f-y.f||vt.indexOf(x.t)-vt.indexOf(y.t));
+  return{A,B,vt,rows};
+}
+function renderReport(){
+  const err=$('ra').value&&$('rb').value&&dn($('rb').value)>=dn($('ra').value);
+  if(!err){$('rout').innerHTML='<p class="err">Escolha as datas de início e fim do período.</p>';return}
+  const {A,B,vt,rows}=repData();
+  const tot=vt.map(t=>{const r=rows.filter(x=>x.t===t),f=r.filter(x=>x.p.kind==='Férias'),l=r.filter(x=>x.p.kind!=='Férias'),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
+    return `<tr><td><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</td><td class="n">${sum(f,'corr')}</td><td class="n">${sum(f,'ut')}</td><td class="n">${sum(l,'corr')}</td><td class="n">${sum(l,'ut')}</td></tr>`}).join('');
+  const det=rows.length?`<div class="scroll"><table class="list rdet"><thead><tr><th>Servidor</th><th>Tipo</th><th>Período</th><th>No período consultado</th><th style="text-align:right">Corridos</th><th style="text-align:right">Úteis</th><th>Situação</th><th class="o">Observação</th></tr></thead><tbody>${rows.map(x=>`<tr><td><i class="dot" style="--c:${col(x.t)}"></i>${esc(x.t.name)}</td><td>${esc(x.p.kind)}</td><td class="d">${br(x.p.start)} a ${br(x.p.end)}${x.p.recall?`<span class="sub">Retorno antecipado em ${br(x.p.recall)}</span>`:''}</td><td class="d">${br(ds(x.f))} a ${br(ds(x.to))}</td><td class="n">${x.corr}</td><td class="n">${x.ut}</td><td>${esc(x.p.status)}</td><td class="o">${esc(x.p.note)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhum afastamento nesse período.</p>';
+  $('rout').innerHTML=`<p class="rinfo"><b>Período:</b> ${br(ds(A))} a ${br(ds(B))} · <b>Equipe:</b> ${esc(grpLabel().replace(/^ · /,'')||'Equipe toda')} · emitido em ${today.toLocaleDateString('pt-BR')}</p>
+<h3 class="rh">Totais por servidor</h3><div class="scroll"><table class="list rtot"><thead><tr><th>Servidor</th><th style="text-align:right">Férias (corridos)</th><th style="text-align:right">Férias (úteis)</th><th style="text-align:right">Licença-prêmio (corridos)</th><th style="text-align:right">Licença-prêmio (úteis)</th></tr></thead><tbody>${tot}</tbody></table></div>
+<h3 class="rh">Afastamentos (${rows.length})</h3>${det}
+<p class="mute rnote">Dias contados só dentro do período consultado. Úteis = sem sábados, domingos e feriados nacionais/RS (inclui pontos facultativos de Carnaval e Corpus Christi); feriados municipais não descontados.</p>`;
+}
+function setRange(k){
+  const m=(y,mm)=>[ds(Date.UTC(y,mm,1)/864e5),ds(Date.UTC(y,mm+1,0)/864e5)];
+  let r;
+  if(k==='m0')r=m(TY,TM);else if(k==='m-1')r=m(TM?TY:TY-1,(TM+11)%12);
+  else if(k==='y0')r=[`${TY}-01-01`,`${TY}-12-31`];else if(k==='y-1')r=[`${TY-1}-01-01`,`${TY-1}-12-31`];
+  else if(k==='n12')r=[ds(todayN),ds(Date.UTC(TY,TM+12,today.getDate()-1)/864e5)];
+  else r=[ds(Date.UTC(calY,calM,1)/864e5),ds(Date.UTC(calY,calM+calN,0)/864e5)];
+  $('ra').value=r[0];$('rb').value=r[1];renderReport();
+}
+function openReport(){$('dov').hidden=true;rov.hidden=false;if(!$('ra').value)setRange('cal');else renderReport()}
+['ra','rb'].forEach(id=>$(id).addEventListener('input',renderReport));
+rov.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)setRange(b.dataset.rp);if(e.target===rov||e.target.id==='rclose')rov.hidden=true});
+$('rprint').addEventListener('click',()=>{document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1000)});
+window.addEventListener('afterprint',()=>document.body.classList.remove('prep'));
+$('rcsv').addEventListener('click',()=>{
+  if(!$('ra').value||!$('rb').value)return;
+  const {A,B,rows}=repData(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const head=['Servidor','Setor','Tipo','Início','Fim','Retorno antecipado','Início no período','Fim no período','Dias corridos no período','Dias úteis no período','Situação','Observação'];
+  const lines=[head.map(q).join(';')].concat(rows.map(x=>[x.t.name,x.t.role,x.p.kind,br(x.p.start),br(x.p.end),x.p.recall?br(x.p.recall):'',br(ds(x.f)),br(ds(x.to)),x.corr,x.ut,x.p.status,x.p.note].map(q).join(';')));
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`relatorio-ferias_${ds(A)}_a_${ds(B)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+});
 function openForm(p,preset){
   if(!session){openLogin();return}
   const f=$('f');f.dataset.id=p?p.id:'';
@@ -456,6 +523,7 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
   if(a){const k=a.dataset.act;
     if(k==='add')openForm(null);
+    if(k==='report'){openReport();return}
     if(k==='print'){try{window.print()}catch(x){}if(inFrame){const h=$('hint');if(h)h.hidden=false}}
     return}
   const ed=e.target.closest('[data-edit]');
