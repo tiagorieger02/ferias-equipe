@@ -264,21 +264,28 @@ h1{font-size:20px}
 .pbtns button:active{transform:scale(.98)}
 @media(max-width:600px){#pbox{place-items:end center;padding:0}.pcard{width:100%;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}}
 @media print{#pbox{display:none!important}}
-#gate{position:fixed;inset:0;z-index:50;background:var(--band);color:var(--bink);display:grid;place-items:center;padding:20px}
+#gate{position:fixed;inset:0;z-index:50;background:#0c3b37;color:#fff;display:grid;place-items:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));overflow:hidden}
+#gate::before,#gate::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+#gate::before{width:520px;height:520px;right:-220px;top:-200px;background:#0d9488;opacity:.45}
+#gate::after{width:380px;height:380px;left:-180px;bottom:-160px;background:#b8f5d0;opacity:.14}
 #gate[hidden]{display:none}
 body.locked #view{visibility:hidden}
-.gcard{width:min(380px,100%);display:grid;gap:12px;justify-items:start}
-.gcard img{border-radius:14px}
-.gcard h1{margin:4px 0 0}
-.gcard label{width:100%}.gcard input{width:100%;background:#fff;color:#0b0b0b;border-color:rgba(0,0,0,.25)}
-.gcard .pri{width:100%;min-height:48px}
-.gcard .mute{color:inherit;opacity:.75;margin:0}.gsmall{font-size:13px}
-@media print{#gate{display:none!important}}
-.pat,.cod{width:100%;display:grid;gap:12px}
+.gcard{position:relative;z-index:1;width:min(360px,100%);display:grid;gap:14px;justify-items:center;text-align:center}
+.gcard img{width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 8px rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.25)}
+.gcard h1{margin:10px 0 0;font-size:28px;color:#fff}
+.gcard>.mute{margin:-6px 0 6px;color:#fff;opacity:.7;font-size:15px}
+.pat,.cod{width:100%;display:grid;gap:14px}
 #gate .pat{display:none;justify-items:center}#gate.m-pat .pat{display:grid}#gate.m-pat .cod{display:none}
-.pat svg{width:min(260px,72vw);height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
-.plab{margin:0;font-weight:600}
-#gate .link{color:inherit;justify-self:center}
+.plab{margin:0;font-weight:600;font-size:16px;letter-spacing:.2px}
+.pat svg{width:min(270px,74vw);height:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(255,255,255,.06);border-radius:28px}
+.cod label{width:100%;display:grid;gap:8px;text-align:left;font-size:14px;font-weight:500;color:#fff;opacity:.9}
+.gcard input{width:100%;min-height:54px;border-radius:16px;border:1.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:20px;text-align:center;letter-spacing:3px;padding:0 14px}
+.gcard input:focus{outline:none;border-color:#b8f5d0;background:rgba(255,255,255,.16)}
+.gcard .pri{width:100%;min-height:52px;border-radius:16px;background:#b8f5d0;color:#0b0b0b;font-size:16px}
+#gate .err{color:#ffb4ab;min-height:20px;margin:0;font-size:14px}
+#gate .link{color:#fff;opacity:.85;justify-self:center;text-decoration:none;border:1.5px solid rgba(255,255,255,.3);border-radius:99px;min-height:40px;padding:0 18px;font-size:14px}
+#gate .gsmall{color:#fff;opacity:.55;font-size:12.5px;margin:4px 0 0}
+@media print{#gate{display:none!important}}
 .dlist{list-style:none;margin:0;padding:0}
 .dlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .dlist li .dot{margin-top:5px}.dlist li span{grid-column:2;font-size:14px;color:var(--mute)}
@@ -822,8 +829,10 @@ $('gf').addEventListener('submit',async e=>{e.preventDefault();const code=$('gco
 {
   const sv=$('psvg'),P=[50,130,210],D=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)D.push([P[c],P[r]]);
   let seq=[],cur=null,busy=false;
-  const draw=(state)=>{let h='';if(seq.length){const pts=seq.map(i=>D[i]);h+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}${cur?' '+cur.join(','):''}" fill="none" stroke="${state==='err'?'#c8302a':'#0b0b0b'}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`}
-    D.forEach((p,i)=>{const on=seq.includes(i);h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${on?16:9}" fill="${on&&state==='err'?'#c8302a':'#0b0b0b'}" opacity="${on?1:.35}"/>`});sv.innerHTML=h};
+  const draw=(state)=>{const C=state==='err'?'#ff8a80':'#b8f5d0';let h='';
+    D.forEach((p,i)=>{if(seq.includes(i))h+=`<circle cx="${p[0]}" cy="${p[1]}" r="27" fill="${C}" opacity=".18"/>`});
+    if(seq.length){const pts=seq.map(i=>D[i]);h+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}${cur?' '+cur.join(','):''}" fill="none" stroke="${C}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>`}
+    D.forEach((p,i)=>{const on=seq.includes(i);h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${on?11:8}" fill="${on?C:'#ffffff'}" opacity="${on?1:.55}"/>`});sv.innerHTML=h};
   const pt=e=>{const r=sv.getBoundingClientRect();return[(e.clientX-r.left)*260/r.width,(e.clientY-r.top)*260/r.height]};
   const hit=p=>{for(let i=0;i<9;i++){const d=D[i];if(Math.hypot(d[0]-p[0],d[1]-p[1])<30)return i}return -1};
   const add=i=>{if(i<0||seq.includes(i))return;const l=seq[seq.length-1];if(l!==undefined){const a=D[l],b=D[i],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,m=hit([mx,my]);if(m>=0&&m!==l&&m!==i&&!seq.includes(m)&&D[m][0]===mx&&D[m][1]===my)seq.push(m)}seq.push(i);try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}};
