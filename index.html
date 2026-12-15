@@ -833,9 +833,11 @@ $('gf').addEventListener('submit',async e=>{e.preventDefault();const code=$('gco
     if(seq.length<4){$('pmsg').textContent=seq.length?'Ligue pelo menos 4 pontos.':'';seq=[];setTimeout(()=>draw(),400);return}
     if(!sb){$('pmsg').textContent='Banco não configurado.';return}
     busy=true;$('pmsg').textContent='Entrando…';
-    const {error}=await sb.auth.signInWithPassword({email:PATTERN_EMAIL,password:'padrao-'+seq.map(i=>i+1).join('')});
+    const code=seq.map(i=>i+1).join('');
+    let {error}=await sb.auth.signInWithPassword({email:PATTERN_EMAIL,password:'padrao-'+code});
+    if(error&&/invalid/i.test(error.message))({error}=await sb.auth.signInWithPassword({email:PATTERN_EMAIL,password:'padrao-'+[...code].reverse().join('')}));
     busy=false;
-    if(error){$('pmsg').textContent=/invalid/i.test(error.message)?'Padrão incorreto.':'Não foi possível entrar: '+error.message;draw('err');setTimeout(()=>{seq=[];draw()},700)}
+    if(error){$('pmsg').textContent=/invalid/i.test(error.message)?`Padrão incorreto (desenhado: ${[...code].join('-')}).`:'Não foi possível entrar: '+error.message;draw('err');setTimeout(()=>{seq=[];draw()},700)}
     else{$('pmsg').textContent='';seq=[];draw()}};
   sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
   const touch=matchMedia('(pointer:coarse)').matches;
