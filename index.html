@@ -773,18 +773,20 @@ async function dbDelete(id){
 }
 function authBox(){
   const b=document.getElementById('auth');if(!b)return;
-  b.innerHTML=session?`<span>${esc(session.user.email)}</span> <button class="link" id="sair">Sair</button>`:`<button class="link" id="entrar">Entrar para editar</button>`;
+  b.innerHTML=session?`<span>Modo edição</span> <button class="link" id="sair">Sair</button>`:`<button class="link" id="entrar">Entrar para editar</button>`;
 }
 function openLogin(){$('lov').hidden=false;$('lmsg').textContent='';setTimeout(()=>$('lem').focus(),30)}
 const lov=document.createElement('div');lov.className='ov';lov.id='lov';lov.hidden=true;
-lov.innerHTML=`<form class="card" id="lf" novalidate><h2>Entrar para editar</h2><p class="mute">Informe seu e-mail. Você recebe um link de acesso; abra-o neste mesmo navegador.</p><label>E-mail<input type="email" id="lem" autocomplete="email"></label><p class="err" id="lmsg"></p><div class="btns"><span></span><button type="button" class="ghost" id="lc">Cancelar</button><button class="pri" type="submit">Enviar link</button></div></form>`;
+lov.innerHTML=`<form class="card" id="lf" novalidate><h2>Entrar para editar</h2><p class="mute">Digite o código de acesso da equipe. Neste aparelho você continua conectado até tocar em Sair.</p><label>Código de acesso<input type="password" id="lem" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label><p class="err" id="lmsg"></p><div class="btns"><span></span><button type="button" class="ghost" id="lc">Cancelar</button><button class="pri" type="submit">Entrar</button></div></form>`;
 document.body.appendChild(lov);
 $('lc').addEventListener('click',()=>{lov.hidden=true});
-$('lf').addEventListener('submit',async e=>{e.preventDefault();const em=$('lem').value.trim();if(!em){$('lmsg').textContent='Informe o e-mail.';return}
-  if(!sb){$('lmsg').textContent='Supabase não configurado.';return}
-  $('lmsg').textContent='Enviando…';
-  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});
-  $('lmsg').textContent=error?'Não foi possível enviar: '+error.message:'Pronto! Confira seu e-mail e clique no link.'});
+const EDITOR_EMAIL='editor@feriasfiscsema.com.br';
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const code=$('lem').value.trim();if(!code){$('lmsg').textContent='Digite o código.';return}
+  if(!sb){$('lmsg').textContent='Banco não configurado.';return}
+  $('lmsg').textContent='Entrando…';
+  const {error}=await sb.auth.signInWithPassword({email:EDITOR_EMAIL,password:code});
+  if(error){$('lmsg').textContent=/invalid/i.test(error.message)?'Código incorreto.':'Não foi possível entrar: '+error.message;return}
+  $('lem').value='';$('lmsg').textContent='';lov.hidden=true;});
 document.addEventListener('click',async e=>{
   if(e.target.id==='entrar')openLogin();
   if(e.target.id==='sair'&&sb){await sb.auth.signOut()}
