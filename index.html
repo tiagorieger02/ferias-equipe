@@ -619,8 +619,13 @@ let pdfFile=null,pdfKind='cal';
 const pbox=document.createElement('div');pbox.id='pbox';pbox.hidden=true;document.body.appendChild(pbox);
 function pboxShow(html){pbox.innerHTML=`<div class="pcard">${html}</div>`;pbox.hidden=false}
 function doPrint(){pbox.hidden=true;if(pdfKind==='rep')document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1500)}
-function makePdf(kind){
+async function makePdf(kind){
   pdfKind=kind;pdfFile=null;
+  if(!dataOk){
+    pboxShow('<h2>PDF</h2><p class="mute">Carregando os dados…</p>');
+    await Promise.race([dataP||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
+    if(!dataOk){pboxShow(`<h2>PDF</h2><p class="mute">Os dados ainda não carregaram, então o PDF sairia vazio. Confira a internet e tente de novo.</p>${dataErr?`<p class="mute" style="font-size:12px">Detalhe: ${esc(dataErr.slice(0,160))}</p>`:''}<div class="pbtns"><button type="button" class="link" data-pdf="close">Fechar</button></div>`);return}
+  }
   try{
     if(kind==='rep'&&!($('ra').value&&$('rb').value))throw new Error('Escolha o período do relatório.');
     const blob=kind==='rep'?buildRepPdf():buildCalPdf();
@@ -718,10 +723,11 @@ document.addEventListener('click',e=>{
 
 const toRow=p=>({id:p.id,who:p.who,kind:p.kind,start_date:p.start,end_date:p.end,recall_date:p.recall||null,status:p.status,note:p.note||''});
 const fromRow=r=>({id:r.id,who:r.who,kind:r.kind,start:r.start_date,end:r.end_date,recall:r.recall_date||'',status:r.status,note:r.note||''});
+let dataP=null,dataOk=false,dataErr='';
 async function load(){
   const {data,error}=await sb.from('afastamentos').select('*').order('start_date');
-  if(error){status('Erro ao carregar do banco: '+error.message);return}
-  state.periods=norm({periods:data.map(fromRow)}).periods;render();
+  if(error){dataErr=error.message;status('Erro ao carregar do banco: '+error.message);return}
+  state.periods=norm({periods:data.map(fromRow)}).periods;dataOk=true;dataErr='';render();
 }
 async function dbSave(rec){
   const err=$('ferr');err.textContent='Salvando…';
@@ -759,7 +765,7 @@ if(!window.supabase||!/^https:\/\//.test(window.SB_URL||'')){status('Supabase n�
 else{
   sb=window.supabase.createClient(window.SB_URL,window.SB_KEY);
   sb.auth.onAuthStateChange((_e,ss)=>{session=ss;readOnly=!ss;authBox()});
-  load();
+  dataP=load().catch(e=>{dataErr=String(e&&e.message||e)});
   sb.channel('afastamentos').on('postgres_changes',{event:'*',schema:'public',table:'afastamentos'},()=>load()).subscribe();
 }
 }
