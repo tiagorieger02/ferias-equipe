@@ -255,6 +255,13 @@ h1{font-size:20px}
 .rdet td.o{display:block;grid-area:o;color:var(--mute);font-size:13px}.rdet td.o:empty{display:none}
 .rtot td[data-l]::before,.rdet td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font:400 13px Inter,sans-serif}
 }
+#pbox{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px}
+#pbox[hidden]{display:none}
+.pcard{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;width:min(420px,100%);display:grid;gap:10px}
+.pcard h2{margin:0}.pcard .mute{word-break:break-all}
+.pbtns{display:grid;gap:8px}.pbtns button{min-height:46px;width:100%}
+@media(max-width:600px){#pbox{place-items:end center;padding:0}.pcard{width:100%;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}}
+@media print{#pbox{display:none!important}}
 .dlist{list-style:none;margin:0;padding:0}
 .dlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .dlist li .dot{margin-top:5px}.dlist li span{grid-column:2;font-size:14px;color:var(--mute)}
@@ -499,7 +506,40 @@ function setRange(k){
 function openReport(){$('dov').hidden=true;rov.hidden=false;if(!$('ra').value)setRange('cal');else renderReport()}
 ['ra','rb'].forEach(id=>$(id).addEventListener('input',()=>{rov.querySelectorAll('[data-rp]').forEach(b=>b.setAttribute('aria-pressed','false'));renderReport()}));
 rov.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)setRange(b.dataset.rp);if(e.target===rov||e.target.id==='rclose')rov.hidden=true});
-$('rprint').addEventListener('click',()=>{document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1000)});
+$('rprint').addEventListener('click',()=>makePdf('rep'));
+let h2pP=null,pdfFile=null,pdfKind='cal';
+function loadH2P(){return h2pP||(h2pP=new Promise((res,rej)=>{if(window.html2pdf)return res();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=()=>window.html2pdf?res():rej(new Error('lib'));sc.onerror=()=>{h2pP=null;rej(new Error('load'))};document.head.appendChild(sc)}))}
+function printCss(){let t='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs){if(r.media&&[...r.media].includes('print'))for(const x of r.cssRules)t+=x.cssText+'\n'}}return t}
+const pbox=document.createElement('div');pbox.id='pbox';pbox.hidden=true;document.body.appendChild(pbox);
+function pboxShow(html){pbox.innerHTML=`<div class="pcard">${html}</div>`;pbox.hidden=false}
+function doPrint(){pbox.hidden=true;if(pdfKind==='rep')document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1500)}
+async function makePdf(kind){
+  pdfKind=kind;pdfFile=null;
+  pboxShow('<h2>PDF</h2><p class="mute">Gerando o arquivo…</p>');
+  let st=null;
+  try{
+    await loadH2P();
+    st=document.createElement('style');st.textContent=printCss();document.head.appendChild(st);
+    if(kind==='rep')document.body.classList.add('prep');
+    const el=kind==='rep'?$('rov').querySelector('.rcard'):$('view');
+    const name=(kind==='rep'?`relatorio-ferias_${$('ra').value}_a_${$('rb').value}`:`calendario-ferias_${calLab()}`).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'-')+'.pdf';
+    const blob=await window.html2pdf().set({margin:8,filename:name,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,windowWidth:1060,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['.mcal','tr']}}).from(el).outputPdf('blob');
+    pdfFile=new File([blob],name,{type:'application/pdf'});
+    const share=!!(navigator.canShare&&navigator.canShare({files:[pdfFile]}));
+    pboxShow(`<h2>PDF pronto</h2><p class="mute">${esc(name)}</p><div class="pbtns">${share?'<button type="button" class="pri" data-pdf="share">Compartilhar (WhatsApp, e-mail…)</button>':''}<button type="button" class="${share?'ghost':'pri'}" data-pdf="save">Baixar PDF</button><button type="button" class="ghost" data-pdf="print">Imprimir</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
+  }catch(e){
+    pboxShow(`<h2>PDF</h2><p class="mute">Não foi possível gerar o arquivo aqui. Use Imprimir e escolha “Salvar como PDF”.</p><div class="pbtns"><button type="button" class="pri" data-pdf="print">Imprimir</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
+  }finally{if(st)st.remove();document.body.classList.remove('prep')}
+}
+pbox.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-pdf]');if(!b){if(e.target===pbox)pbox.hidden=true;return}
+  const a=b.dataset.pdf;
+  if(a==='close'){pbox.hidden=true;return}
+  if(a==='print'){doPrint();return}
+  if(!pdfFile)return;
+  if(a==='share'){try{await navigator.share({files:[pdfFile],title:pdfFile.name})}catch(x){}return}
+  if(a==='save'){const u=URL.createObjectURL(pdfFile),l=document.createElement('a');l.href=u;l.download=pdfFile.name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1000)}
+});
 window.addEventListener('afterprint',()=>document.body.classList.remove('prep'));
 $('rcsv').addEventListener('click',()=>{
   if(!$('ra').value||!$('rb').value)return;
@@ -562,7 +602,7 @@ document.addEventListener('click',e=>{
   if(a){const k=a.dataset.act;
     if(k==='add')openForm(null);
     if(k==='report'){openReport();return}
-    if(k==='print'){try{window.print()}catch(x){}if(inFrame){const h=$('hint');if(h)h.hidden=false}}
+    if(k==='print'){makePdf('cal');return}
     return}
   const ed=e.target.closest('[data-edit]');
   if(ed){const p=state.periods.find(q=>q.id===ed.dataset.edit);$('dov').hidden=true;if(p)openForm(p);return}
