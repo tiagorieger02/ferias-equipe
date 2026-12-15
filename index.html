@@ -507,29 +507,130 @@ function openReport(){$('dov').hidden=true;rov.hidden=false;if(!$('ra').value)se
 ['ra','rb'].forEach(id=>$(id).addEventListener('input',()=>{rov.querySelectorAll('[data-rp]').forEach(b=>b.setAttribute('aria-pressed','false'));renderReport()}));
 rov.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)setRange(b.dataset.rp);if(e.target===rov||e.target.id==='rclose')rov.hidden=true});
 $('rprint').addEventListener('click',()=>makePdf('rep'));
-let h2pP=null,pdfFile=null,pdfKind='cal';
-function loadH2P(){return h2pP||(h2pP=new Promise((res,rej)=>{if(window.html2pdf)return res();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=()=>window.html2pdf?res():rej(new Error('lib'));sc.onerror=()=>{h2pP=null;rej(new Error('load'))};document.head.appendChild(sc)}))}
-function printCss(){let t='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs){if(r.media&&[...r.media].includes('print'))for(const x of r.cssRules)t+=x.cssText+'\n'}}return t}
+const HW=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],HBW=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+const CP={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+const enc=t=>{let o='';for(const ch of String(t??'')){const c=ch.codePointAt(0);let b=c<128||(c>=160&&c<256)?c:(CP[c]||63);o+=String.fromCharCode(b)}return o};
+function PDF(){
+  const MM=72/25.4,PW=297*MM,PH=210*MM,pages=[];let s='';
+  const f=v=>(Math.round(v*100)/100).toString();
+  const rgb=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>f(v)).join(' ')};
+  const X=x=>x*MM,Y=y=>PH-y*MM;
+  const api={
+    page(){if(pages.length||s)pages.push(s);s='';return api},
+    w(t,size,b){const W=b?HBW:HW;let w=0;for(const ch of enc(t))w+=W[ch.charCodeAt(0)]||500;return w/1000*size/MM},
+    fit(t,size,b,max){t=String(t??'');if(api.w(t,size,b)<=max)return t;while(t.length&&api.w(t+'…',size,b)>max)t=t.slice(0,-1);return t+'…'},
+    rect(x,y,w,h,o={}){const r=o.r||0;s+='q ';if(o.fill)s+=rgb(o.fill)+' rg ';if(o.stroke)s+=rgb(o.stroke)+' RG '+f(o.lw||0.6)+' w ';
+      if(r>0){const k=0.5523*r*MM,x0=X(x),y0=Y(y),x1=X(x+w),y1=Y(y+h),R=r*MM;
+        s+=`${f(x0+R)} ${f(y0)} m ${f(x1-R)} ${f(y0)} l ${f(x1-R+k)} ${f(y0)} ${f(x1)} ${f(y0-R+k)} ${f(x1)} ${f(y0-R)} c ${f(x1)} ${f(y1+R)} l ${f(x1)} ${f(y1+R-k)} ${f(x1-R+k)} ${f(y1)} ${f(x1-R)} ${f(y1)} c ${f(x0+R)} ${f(y1)} l ${f(x0+R-k)} ${f(y1)} ${f(x0)} ${f(y1+R-k)} ${f(x0)} ${f(y1+R)} c ${f(x0)} ${f(y0-R)} l ${f(x0)} ${f(y0-R+k)} ${f(x0+R-k)} ${f(y0)} ${f(x0+R)} ${f(y0)} c h `}
+      else s+=`${f(X(x))} ${f(Y(y+h))} ${f(w*MM)} ${f(h*MM)} re `;
+      s+=(o.fill&&o.stroke?'B':o.fill?'f':'S')+' Q\n';return api},
+    line(x1,y1,x2,y2,c='#000',lw=0.5){s+=`q ${rgb(c)} RG ${f(lw)} w ${f(X(x1))} ${f(Y(y1))} m ${f(X(x2))} ${f(Y(y2))} l S Q\n`;return api},
+    circle(x,y,r,c){const k=0.5523*r;return api.rect(x-r,y-r,2*r,2*r,{fill:c,r})},
+    text(x,y,t,o={}){const size=o.size||9,b=!!o.bold;let str=o.max?api.fit(t,size,b,o.max):String(t??'');let xx=x;
+      if(o.align==='right')xx=x-api.w(str,size,b);else if(o.align==='center')xx=x-api.w(str,size,b)/2;
+      const e=enc(str).replace(/[\\()]/g,m=>'\\'+m);
+      s+=`BT /${b?'F2':'F1'} ${f(size)} Tf ${rgb(o.color||'#111')} rg ${f(X(xx))} ${f(Y(y))} Td (${e}) Tj ET\n`;return api},
+    blob(){if(s||!pages.length)pages.push(s);s='';
+      const objs=[];const add=o=>{objs.push(o);return objs.length};
+      add('<< /Type /Catalog /Pages 2 0 R >>');add('');
+      add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+      add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      const kids=[];
+      for(const c of pages){const ci=add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(PW)} ${f(PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ci} 0 R >>`))}
+      objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+      let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];
+      objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+      const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+      const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return new Blob([u],{type:'application/pdf'})}
+  };
+  return api;
+}
+const mixW=(h,a)=>{h=h.replace('#','');const n=parseInt(h,16),c=[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*a));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')};
+const GRAY='#f1f1f1',LINE='#d9d9d9',MUTE='#6b6b6b',RED='#c8302a';
+function pdfHeader(P,title){P.text(8,13,title,{size:12.5,bold:true,max:220});P.text(289,13,'Impresso em '+today.toLocaleDateString('pt-BR'),{size:7,color:MUTE,align:'right'});P.line(8,15.2,289,15.2,'#111',0.8);return 20}
+function pdfMonth(P,Y,m,x,y,w,h){
+  const first=Date.UTC(Y,m,1)/864e5,nd=new Date(Date.UTC(Y,m+1,0)).getUTCDate(),wd0=new Date(first*864e5).getUTCDay(),rows=Math.ceil((wd0+nd)/7);
+  P.rect(x,y,w,h,{stroke:LINE,lw:0.5,r:2});
+  const big=w>150,ts=big?13:9.5;
+  P.text(x+3,y+3+ts*0.36,MESES[m],{size:ts,bold:true});P.text(x+3+P.w(MESES[m]+' ',ts,true),y+3+ts*0.36,String(Y),{size:ts*0.8,color:MUTE});
+  const cw=(w-6)/7,top=y+5+ts*0.36+ (big?4:3),ch=(y+h-2-top)/rows;
+  [...WK].forEach((c,i)=>P.text(x+3+cw*i+cw/2,top-1,c,{size:big?8:6,color:MUTE,align:'center'}));
+  const ps=big?7.5:Math.max(4.4,Math.min(6,cw*0.9)),ph=big?3.6:Math.max(2.5,ps*0.5),gp=big?0.5:0.3;
+  for(let d=1;d<=nd;d++){const n=first+d-1,i=wd0+d-1,c=i%7,r=Math.floor(i/7),cx=x+3+cw*c+0.4,cy=top+ch*r+0.4,W=cw-0.8,H=ch-0.8,hl=hol(n),we=c===0||c===6;
+    P.rect(cx,cy,W,H,{fill:we||hl?GRAY:'#ffffff',stroke:LINE,lw:0.3,r:big?1.4:0.8});
+    if(n===todayN)P.rect(cx,cy,W,H,{stroke:'#111',lw:1,r:big?1.4:0.8});
+    const ds_=big?8:Math.max(5,Math.min(6.5,ch*1.1));P.text(cx+1,cy+ds_*0.42+0.8,String(d),{size:ds_,bold:true,color:hl?RED:'#111'});
+    let py=cy+ds_*0.42+(big?1.6:1.2);const L=offOn(n),avail=cy+H-0.4-py,k=L.length;let ph2=ph;
+    if(k&&k*(ph+gp)-gp>avail)ph2=Math.max(0.8,(avail-gp*(k-1))/k);
+    L.forEach(p=>{const t=who(p.who),cc=col(t),fe=p.kind==='Férias',ok=p.status==='Aprovada',fc=ok?cc:mixW(cc,0.45);
+      P.rect(cx+0.6,py,W-1.2,ph2,fe?{fill:fc,r:Math.min(0.6,ph2/2)}:{fill:'#ffffff',stroke:fc,lw:0.35,r:Math.min(0.6,ph2/2)});
+      if(ph2>=2.1){const nm=t.name+(fe||!big?'':' · LP');let sz=Math.min(ps,ph2*1.85);while(sz>3.4&&P.w(nm,sz,true)>W-1.8)sz-=0.2;P.text(cx+W/2,py+ph2/2+sz*0.13,nm,{size:sz,bold:true,color:fe?'#ffffff':fc,align:'center',max:W-1.6})}
+      py+=ph2+gp});
+  }
+}
+function pdfTable(P,y,title,cols,rows,newPage){
+  const rowH=r=>r.sub?8.6:6.2;
+  const head=y=>{P.text(8,y+4,title,{size:9.5,bold:true});y+=7;cols.forEach(c=>P.text(c.align==='right'?c.x+c.w:c.x,y,c.h,{size:7,color:MUTE,align:c.align}));P.line(8,y+1.6,289,y+1.6,'#111',0.6);return y+2.2};
+  y=head(y);
+  if(!rows.length){P.text(8,y+5,'Nenhum afastamento nesse período.',{size:8,color:MUTE});return y+8}
+  for(const r of rows){if(y+rowH(r)>202){y=head(newPage())}
+    const by=y+4.3;
+    cols.forEach((c,i)=>{const v=r.cells[i];if(c.dot&&r.color){P.circle(c.x+1.3,by-1.1,1.2,r.color);P.text(c.x+3.6,by,v,{size:8,max:c.w-3.6})}else P.text(c.align==='right'?c.x+c.w:c.x,by,v,{size:8,bold:!!c.bold,align:c.align,max:c.w})});
+    if(r.sub)P.text(r.subx,by+3.6,r.sub,{size:6.5,color:MUTE,max:90});
+    y+=rowH(r);P.line(8,y,289,y,LINE,0.3)}
+  return y;
+}
+function buildCalPdf(){
+  const P=PDF(),label=calLab(),title='Férias e licenças da equipe'+grpLabel()+' · '+label;
+  const months=[];for(let i=0;i<calN;i++){const mm=calM+i;months.push([calY+Math.floor(mm/12),mm%12])}
+  const pagesM=[];for(let i=0;i<months.length;i+=6)pagesM.push(months.slice(i,i+6));
+  let y=0;
+  const legend=y=>{let x=8;VT().forEach(t=>{P.circle(x+1.2,y-1.1,1.2,col(t));P.text(x+3.4,y,t.name,{size:7.5});x+=3.4+P.w(t.name,7.5,false)+5});P.rect(x,y-2.4,6,2.6,{fill:'#888',r:0.6});P.text(x+7.2,y,'férias',{size:7,color:MUTE});x+=7.2+P.w('férias',7,false)+4;P.rect(x,y-2.4,6,2.6,{fill:'#fff',stroke:'#888',lw:0.35,r:0.6});P.text(x+7.2,y,'licença-prêmio',{size:7,color:MUTE});x+=7.2+P.w('licença-prêmio',7,false)+4;P.rect(x,y-2.4,6,2.6,{fill:mixW('#888888',0.45),r:0.6});P.text(x+7.2,y,'não aprovado',{size:7,color:MUTE});return y+3};
+  pagesM.forEach((grp,pi)=>{P.page();y=legend(pdfHeader(P,title)+0.5);
+    const n=grp.length,cols=n===1?1:3,rws=Math.ceil(n/cols),H=n===1?119:n<=3?106:62,W=(281-(cols-1)*4)/cols;
+    grp.forEach(([Y,m],i)=>pdfMonth(P,Y,m,8+(i%cols)*(W+4),y+Math.floor(i/cols)*(H+3),W,H));
+    y+=rws*(H+3)+2});
+  const a=Date.UTC(calY,calM,1)/864e5,b=Date.UTC(calY,calM+calN,0)/864e5;
+  const L=state.periods.filter(p=>sel.has(p.who)&&who(p.who)&&dn(p.start)<=b&&dn(p.end)>=a).sort((x,z)=>x.start.localeCompare(z.start));
+  const cols=[{h:'Servidor',x:8,w:40,dot:1},{h:'Tipo',x:50,w:30},{h:'Período',x:82,w:70},{h:'Dias',x:154,w:12,align:'right',bold:1},{h:'Situação',x:170,w:22},{h:'Observação',x:194,w:95}];
+  const rows=L.map(p=>{const t=who(p.who),sal=total(p)-eff(p);return{color:col(t),cells:[t.name,p.kind,br(p.start)+' a '+br(p.end),String(eff(p)),p.status,p.note||''],sub:p.recall?`Retorno antecipado em ${br(p.recall)} · saldo de ${sal} ${sal===1?'dia':'dias'}`:'',subx:82}});
+  if(y>188){P.page();y=pdfHeader(P,title)}
+  pdfTable(P,y,'Resumo dos afastamentos · '+label,cols,rows,()=>{P.page();return pdfHeader(P,title)});
+  return P.blob();
+}
+function buildRepPdf(){
+  const P=PDF(),{A,B,vt,rows}=repData(),title='Relatório de férias e licenças';
+  P.page();let y=pdfHeader(P,title);
+  P.text(8,y+2,`Período: ${br(ds(A))} a ${br(ds(B))}   ·   Equipe: ${grpLabel().replace(/^ · /,'')||'Equipe toda'}`,{size:8.5});y+=6;
+  const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
+  const tc=[{h:'Servidor',x:8,w:60,dot:1},{h:'Férias (corridos)',x:90,w:35,align:'right',bold:1},{h:'Férias (úteis)',x:135,w:35,align:'right',bold:1},{h:'Licença-prêmio (corridos)',x:180,w:45,align:'right',bold:1},{h:'Licença-prêmio (úteis)',x:235,w:45,align:'right',bold:1}];
+  const tr=vt.map(t=>{const r=rows.filter(x=>x.t===t),f=r.filter(x=>x.p.kind==='Férias'),l=r.filter(x=>x.p.kind!=='Férias');return{color:col(t),cells:[t.name,String(sum(f,'corr')),String(sum(f,'ut')),String(sum(l,'corr')),String(sum(l,'ut'))]}});
+  const np=()=>{P.page();return pdfHeader(P,title)};
+  y=pdfTable(P,y,'Totais por servidor',tc,tr,np)+4;
+  const dc=[{h:'Servidor',x:8,w:34,dot:1},{h:'Tipo',x:44,w:26},{h:'Período',x:72,w:46},{h:'No período consultado',x:120,w:46},{h:'Corridos',x:168,w:14,align:'right',bold:1},{h:'Úteis',x:184,w:11,align:'right',bold:1},{h:'Situação',x:199,w:22},{h:'Observação',x:223,w:66}];
+  const dr=rows.map(x=>({color:col(x.t),cells:[x.t.name,x.p.kind,br(x.p.start)+' a '+br(x.p.end),br(ds(x.f))+' a '+br(ds(x.to)),String(x.corr),String(x.ut),x.p.status,x.p.note||''],sub:x.p.recall?'Retorno antecipado em '+br(x.p.recall):'',subx:72}));
+  if(y>180)y=np();
+  y=pdfTable(P,y,`Afastamentos (${rows.length})`,dc,dr,np);
+  if(y>196)y=np();
+  P.text(8,y+5,'Dias contados só dentro do período consultado. Úteis = sem sábados, domingos e feriados nacionais/RS (inclui pontos facultativos de Carnaval e Corpus Christi); feriados municipais não descontados.',{size:6.5,color:MUTE,max:281});
+  return P.blob();
+}
+let pdfFile=null,pdfKind='cal';
 const pbox=document.createElement('div');pbox.id='pbox';pbox.hidden=true;document.body.appendChild(pbox);
 function pboxShow(html){pbox.innerHTML=`<div class="pcard">${html}</div>`;pbox.hidden=false}
 function doPrint(){pbox.hidden=true;if(pdfKind==='rep')document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1500)}
-async function makePdf(kind){
+function makePdf(kind){
   pdfKind=kind;pdfFile=null;
-  pboxShow('<h2>PDF</h2><p class="mute">Gerando o arquivo…</p>');
-  let st=null;
   try{
-    await loadH2P();
-    st=document.createElement('style');st.textContent=printCss();document.head.appendChild(st);
-    if(kind==='rep')document.body.classList.add('prep');
-    const el=kind==='rep'?$('rov').querySelector('.rcard'):$('view');
-    const name=(kind==='rep'?`relatorio-ferias_${$('ra').value}_a_${$('rb').value}`:`calendario-ferias_${calLab()}`).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'-')+'.pdf';
-    const blob=await window.html2pdf().set({margin:8,filename:name,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,windowWidth:1060,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['.mcal','tr']}}).from(el).outputPdf('blob');
+    if(kind==='rep'&&!($('ra').value&&$('rb').value))throw new Error('Escolha o período do relatório.');
+    const blob=kind==='rep'?buildRepPdf():buildCalPdf();
+    const name=(kind==='rep'?`relatorio-ferias_${$('ra').value}_a_${$('rb').value}`:`calendario-ferias_${calLab()}${grpLabel()}`).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'-').replace(/-+/g,'-')+'.pdf';
     pdfFile=new File([blob],name,{type:'application/pdf'});
     const share=!!(navigator.canShare&&navigator.canShare({files:[pdfFile]}));
-    pboxShow(`<h2>PDF pronto</h2><p class="mute">${esc(name)}</p><div class="pbtns">${share?'<button type="button" class="pri" data-pdf="share">Compartilhar (WhatsApp, e-mail…)</button>':''}<button type="button" class="${share?'ghost':'pri'}" data-pdf="save">Baixar PDF</button><button type="button" class="ghost" data-pdf="print">Imprimir</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
+    pboxShow(`<h2>PDF pronto</h2><p class="mute">${esc(name)}</p><div class="pbtns">${share?'<button type="button" class="pri" data-pdf="share">Compartilhar (WhatsApp, e-mail…)</button>':''}<button type="button" class="${share?'ghost':'pri'}" data-pdf="save">Baixar PDF</button><button type="button" class="ghost" data-pdf="print">Imprimir pelo navegador</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
   }catch(e){
-    pboxShow(`<h2>PDF</h2><p class="mute">Não foi possível gerar o arquivo aqui. Use Imprimir e escolha “Salvar como PDF”.</p><p class="mute" style="font-size:12px">Detalhe: ${esc(String(e&&(e.message||e)).slice(0,160))}</p><div class="pbtns"><button type="button" class="pri" data-pdf="print">Imprimir</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
-  }finally{if(st)st.remove();document.body.classList.remove('prep')}
+    pboxShow(`<h2>PDF</h2><p class="mute">Não foi possível gerar o arquivo. Use Imprimir e escolha “Salvar como PDF”.</p><p class="mute" style="font-size:12px">Detalhe: ${esc(String(e&&(e.message||e)).slice(0,160))}</p><div class="pbtns"><button type="button" class="pri" data-pdf="print">Imprimir</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
+  }
 }
 pbox.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pdf]');if(!b){if(e.target===pbox)pbox.hidden=true;return}
