@@ -49,7 +49,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,td:focus-visible{o
 .flt button[aria-pressed=true]{background:var(--bink);color:var(--band)}
 .flt .tog[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 .flt .tog .dot{width:10px;height:10px;margin-right:6px}
-.gsel{display:none}
+.gseg{display:contents}
 .flt .sep{width:1px;height:24px;background:currentColor;opacity:.3;margin:0 6px}
 .alert strong{font-family:"Space Grotesk",Inter,sans-serif;font-size:15px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--mute);margin:0 0 16px}
@@ -172,9 +172,12 @@ h1{font-size:20px}
 .pri,.ghost{min-height:38px;padding:0 12px;font-size:14px}
 .auth{font-size:13px;white-space:nowrap}
 .flt{flex-wrap:wrap;gap:6px}
-.flt .flab,.flt .gbtn,.flt .sep,.team{display:none}
-.gsel{display:flex;align-items:center;gap:8px;width:100%;font-size:14px;font-weight:600;margin-bottom:2px}
-.gsel select{flex:1;min-height:40px;font-size:16px;border-radius:10px;border:1.5px solid currentColor;background:var(--bg);color:var(--ink);padding:0 10px}
+.flt .flab,.flt .sep,.team{display:none}
+.gseg,.seg{display:flex;width:100%;gap:2px;padding:3px;border:0;border-radius:14px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-bottom:4px}
+.flt .gseg button,.seg button{flex:1;min-height:38px;padding:0 4px;border:0;border-radius:11px;background:transparent;color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;opacity:1;text-decoration:none}
+.flt .gseg button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.mctl .rnd,.mctl .txt,.ysel select{border-radius:12px;border:0;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.mctl .rnd{border-radius:50%}
 .flt .tog{min-height:32px;padding:0 12px;font-size:14px;font-weight:600;border:2px solid var(--c);color:var(--c);background:var(--bg);text-decoration:none}
 .flt .tog .dot{display:none}
 .flt .tog[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
@@ -379,7 +382,7 @@ function render(){
 <div class="ponly"><b>Férias e licenças da equipe${esc(grpLabel())} · ${esc(calLab())}</b><span>Impresso em ${today.toLocaleDateString('pt-BR')}</span></div>
 <div class="row noprint"><h1>Férias e licenças da equipe</h1>
 <div class="acts"><span id="auth" class="auth"></span><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="print">Imprimir</button></div></div>
-<div class="flt noprint" role="group" aria-label="Quem mostrar"><span class="flab">Mostrar:</span><label class="gsel">Mostrar <select id="gsel">${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<option value="${g}"${sameSet(grpIds(g))?' selected':''}>${l}</option>`).join('')}${['all','fisc','sob'].some(g=>sameSet(grpIds(g)))?'':'<option value="" selected>Seleção personalizada</option>'}</select></label>${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button class="gbtn" data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}<span class="sep"></span>${state.team.map(t=>`<button class="tog" style="--c:${col(t)}" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
+<div class="flt noprint" role="group" aria-label="Quem mostrar"><span class="flab">Mostrar:</span><span class="gseg">${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button class="gbtn" data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}</span><span class="sep"></span>${state.team.map(t=>`<button class="tog" style="--c:${col(t)}" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
 <p class="hint noprint" id="hint" hidden>Se a janela de impressão não abrir aqui, abra o arquivo HTML no navegador e use Ctrl+P (A4 paisagem).</p>
 <ul class="team noprint">${team}</ul>${alert}
 </div></header>
