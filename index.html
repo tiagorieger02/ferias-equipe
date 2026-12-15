@@ -582,8 +582,8 @@ function pdfTable(P,y,title,cols,rows,newPage){
     y+=rowH(r);P.line(8,y,289,y,LINE,0.3)}
   return y;
 }
-function buildCalPdf(){
-  const P=PDF(),label=calLab(),title='Férias e licenças da equipe'+grpLabel()+' · '+label;
+function buildCal(P){
+  const label=calLab(),title='Férias e licenças da equipe'+grpLabel()+' · '+label;
   const months=[];for(let i=0;i<calN;i++){const mm=calM+i;months.push([calY+Math.floor(mm/12),mm%12])}
   const pagesM=[];for(let i=0;i<months.length;i+=6)pagesM.push(months.slice(i,i+6));
   let y=0;
@@ -598,10 +598,10 @@ function buildCalPdf(){
   const rows=L.map(p=>{const t=who(p.who),sal=total(p)-eff(p);return{color:col(t),cells:[t.name,p.kind,br(p.start)+' a '+br(p.end),String(eff(p)),p.status,p.note||''],sub:p.recall?`Retorno antecipado em ${br(p.recall)} · saldo de ${sal} ${sal===1?'dia':'dias'}`:'',subx:82}});
   if(y>188){P.page();y=pdfHeader(P,title)}
   pdfTable(P,y,'Resumo dos afastamentos · '+label,cols,rows,()=>{P.page();return pdfHeader(P,title)});
-  return P.blob();
+  return P;
 }
-function buildRepPdf(){
-  const P=PDF(),{A,B,vt,rows}=repData(),title='Relatório de férias e licenças';
+function buildRep(P){
+  const {A,B,vt,rows}=repData(),title='Relatório de férias e licenças';
   P.page();let y=pdfHeader(P,title);
   P.text(8,y+2,`Período: ${br(ds(A))} a ${br(ds(B))}   ·   Equipe: ${grpLabel().replace(/^ · /,'')||'Equipe toda'}`,{size:8.5});y+=6;
   const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
@@ -615,12 +615,34 @@ function buildRepPdf(){
   y=pdfTable(P,y,`Afastamentos (${rows.length})`,dc,dr,np);
   if(y>196)y=np();
   P.text(8,y+5,'Dias contados só dentro do período consultado. Úteis = sem sábados, domingos e feriados nacionais/RS (inclui pontos facultativos de Carnaval e Corpus Christi); feriados municipais não descontados.',{size:6.5,color:MUTE,max:281});
-  return P.blob();
+  return P;
 }
 let pdfFile=null,pdfKind='cal';
 const pbox=document.createElement('div');pbox.id='pbox';pbox.hidden=true;document.body.appendChild(pbox);
 function pboxShow(html){pbox.innerHTML=`<div class="pcard">${html}</div>`;pbox.hidden=false}
 function doPrint(){pbox.hidden=true;if(pdfKind==='rep')document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1500)}
+const buildCalPdf=()=>buildCal(PDF()).blob(),buildRepPdf=()=>buildRep(PDF()).blob();
+function CANV(){
+  const K=10,pages=[];let cv,cx;const R=25.4/72;
+  const font=(sz,b)=>`${b?'700':'400'} ${sz*R*K}px Helvetica, Arial, "Liberation Sans", sans-serif`;
+  const path=(x,y,w,h,r)=>{cx.beginPath();if(r>0&&cx.roundRect)cx.roundRect(x*K,y*K,w*K,h*K,r*K);else cx.rect(x*K,y*K,w*K,h*K)};
+  const api={
+    page(){cv=document.createElement('canvas');cv.width=297*K;cv.height=210*K;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);pages.push(cv);return api},
+    w(t,size,b){cx.font=font(size,b);return cx.measureText(String(t??'')).width/K},
+    fit(t,size,b,max){t=String(t??'');if(api.w(t,size,b)<=max)return t;while(t.length&&api.w(t+'…',size,b)>max)t=t.slice(0,-1);return t+'…'},
+    rect(x,y,w,h,o={}){path(x,y,w,h,o.r||0);if(o.fill){cx.fillStyle=o.fill;cx.fill()}if(o.stroke){cx.strokeStyle=o.stroke;cx.lineWidth=(o.lw||0.6)*R*K;cx.stroke()}return api},
+    line(x1,y1,x2,y2,c='#000',lw=0.5){cx.beginPath();cx.moveTo(x1*K,y1*K);cx.lineTo(x2*K,y2*K);cx.strokeStyle=c;cx.lineWidth=lw*R*K;cx.stroke();return api},
+    circle(x,y,r,c){cx.beginPath();cx.arc(x*K,y*K,r*K,0,7);cx.fillStyle=c;cx.fill();return api},
+    text(x,y,t,o={}){const size=o.size||9,b=!!o.bold;const str=o.max?api.fit(t,size,b,o.max):String(t??'');cx.font=font(size,b);cx.fillStyle=o.color||'#111';cx.textBaseline='alphabetic';cx.textAlign=o.align==='right'?'right':o.align==='center'?'center':'left';cx.fillText(str,x*K,y*K);return api},
+    blobs(){return Promise.all(pages.map(c=>new Promise(r=>c.toBlob(r,'image/png'))))}
+  };
+  return api;
+}
+let pngFiles=null;
+async function makePng(b){
+  const kind=pdfKind,P=kind==='rep'?buildRep(CANV()):buildCal(CANV()),blobs=await P.blobs(),base=pdfFile.name.replace(/\.pdf$/,'');
+  return blobs.map((bl,i)=>new File([bl],base+(blobs.length>1?`_pag${i+1}`:'')+'.png',{type:'image/png'}));
+}
 async function makePdf(kind){
   pdfKind=kind;pdfFile=null;
   if(!dataOk){
@@ -634,7 +656,7 @@ async function makePdf(kind){
     const name=(kind==='rep'?`relatorio-ferias_${$('ra').value}_a_${$('rb').value}`:`calendario-ferias_${calLab()}${grpLabel()}`).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'-').replace(/-+/g,'-')+'.pdf';
     pdfFile=new File([blob],name,{type:'application/pdf'});
     const share=!!(navigator.canShare&&navigator.canShare({files:[pdfFile]}));
-    pboxShow(`<h2>PDF pronto</h2><p class="mute">${esc(name)}</p><div class="pbtns">${share?'<button type="button" class="pri" data-pdf="share">Compartilhar (WhatsApp, e-mail…)</button>':''}<button type="button" class="${share?'ghost':'pri'}" data-pdf="save">Baixar PDF</button><button type="button" class="ghost" data-pdf="print">Imprimir pelo navegador</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
+    pngFiles=null;pboxShow(`<h2>PDF pronto</h2><p class="mute">${esc(name)}</p><div class="pbtns">${share?'<button type="button" class="pri" data-pdf="share">Compartilhar (WhatsApp, e-mail…)</button>':''}<button type="button" class="${share?'ghost':'pri'}" data-pdf="save">Baixar PDF</button><button type="button" class="ghost" data-pdf="png">Imagem PNG (para WhatsApp)</button><button type="button" class="ghost" data-pdf="print">Imprimir pelo navegador</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
   }catch(e){
     pboxShow(`<h2>PDF</h2><p class="mute">Não foi possível gerar o arquivo. Use Imprimir e escolha “Salvar como PDF”.</p><p class="mute" style="font-size:12px">Detalhe: ${esc(String(e&&(e.message||e)).slice(0,160))}</p><div class="pbtns"><button type="button" class="pri" data-pdf="print">Imprimir</button><button type="button" class="link" data-pdf="close">Fechar</button></div>`);
   }
@@ -649,6 +671,10 @@ pbox.addEventListener('click',async e=>{
   const label=b.textContent,done=(txt,ms)=>{b.textContent=txt;setTimeout(()=>{b.textContent=label;b.classList.remove('on');delete b.dataset.busy},ms)};
   b.dataset.busy='1';b.classList.add('on');
   if(a==='share'){b.textContent='Abrindo…';try{await navigator.share({files:[pdfFile],title:pdfFile.name});done('✓ Enviado',2500)}catch(x){done(x&&x.name==='AbortError'?'Cancelado':'Não foi possível compartilhar',2000)}return}
+  if(a==='png'){b.textContent='Gerando imagem…';try{pngFiles=pngFiles||await makePng();
+      if(navigator.canShare&&navigator.canShare({files:pngFiles})){try{await navigator.share({files:pngFiles,title:pngFiles[0].name});done('✓ Enviado',2500)}catch(x){done(x&&x.name==='AbortError'?'Cancelado':'Não foi possível compartilhar',2000)}}
+      else{pngFiles.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},4000)},i*400));setTimeout(()=>done(pngFiles.length>1?`✓ ${pngFiles.length} imagens salvas`:'✓ Imagem salva',4000),700)}
+    }catch(x){done('Não foi possível gerar a imagem',2500)}return}
   if(a==='save'){b.textContent='Salvando…';const u=URL.createObjectURL(pdfFile),l=document.createElement('a');l.href=u;l.download=pdfFile.name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},4000);setTimeout(()=>done('✓ Salvo em Downloads',4000),600)}
 });
 window.addEventListener('afterprint',()=>document.body.classList.remove('prep'));
