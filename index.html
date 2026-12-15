@@ -49,6 +49,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,td:focus-visible{o
 .flt button[aria-pressed=true]{background:var(--bink);color:var(--band)}
 .flt .tog[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 .flt .tog .dot{width:10px;height:10px;margin-right:6px}
+.gsel{display:none}
 .flt .sep{width:1px;height:24px;background:currentColor;opacity:.3;margin:0 6px}
 .alert strong{font-family:"Space Grotesk",Inter,sans-serif;font-size:15px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--mute);margin:0 0 16px}
@@ -170,10 +171,14 @@ h1{font-size:20px}
 .acts [data-act=print]{display:none}
 .pri,.ghost{min-height:38px;padding:0 12px;font-size:14px}
 .auth{font-size:13px;white-space:nowrap}
-.flt,.team{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}
-.flt::-webkit-scrollbar,.team::-webkit-scrollbar{display:none}
-.flt>*{flex:none}.flt button{min-height:34px;font-size:13px;padding:0 10px}
-.team{gap:16px;margin-top:10px}.team li{flex:none;min-width:120px}
+.flt{flex-wrap:wrap;gap:6px}
+.flt .flab,.flt .gbtn,.flt .sep,.team{display:none}
+.gsel{display:flex;align-items:center;gap:8px;width:100%;font-size:14px;font-weight:600;margin-bottom:2px}
+.gsel select{flex:1;min-height:40px;font-size:16px;border-radius:10px;border:1.5px solid currentColor;background:var(--bg);color:var(--ink);padding:0 10px}
+.flt .tog{min-height:32px;padding:0 12px;font-size:14px;font-weight:600;border:2px solid var(--c);color:var(--c);background:var(--bg);text-decoration:none}
+.flt .tog .dot{display:none}
+.flt .tog[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.flt .tog[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 .alert{font-size:13px;margin-top:8px}
 .mctl{gap:6px}
 .mctl .rnd{width:40px;height:40px}
@@ -186,8 +191,8 @@ h1{font-size:20px}
 .mcal{padding:8px;border-radius:10px}
 .mg{gap:2px}
 .md{min-height:46px;padding:2px;gap:2px;border-radius:6px}
-.md .pp{height:6px;min-height:0;font-size:0;line-height:0;padding:0;border-radius:3px;pointer-events:none;box-shadow:none}
-.md .pp.lp{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 6px)}
+.md .pp{height:8px;min-height:0;font-size:0;line-height:0;padding:0;border-radius:3px;pointer-events:none;box-shadow:none}
+.md .pp.lp{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 7px)}
 .rs thead{display:none}
 .rs,.rs tbody{display:block}
 .rs tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"s n" "p st" "k k";gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -372,7 +377,7 @@ function render(){
 <div class="ponly"><b>Férias e licenças da equipe${esc(grpLabel())} · ${esc(calLab())}</b><span>Impresso em ${today.toLocaleDateString('pt-BR')}</span></div>
 <div class="row noprint"><h1>Férias e licenças da equipe</h1>
 <div class="acts"><span id="auth" class="auth"></span><button class="pri" data-act="add">+ Registrar</button><button class="ghost" data-act="print">Imprimir</button></div></div>
-<div class="flt noprint" role="group" aria-label="Quem mostrar"><span>Mostrar:</span>${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}<span class="sep"></span>${state.team.map(t=>`<button class="tog" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
+<div class="flt noprint" role="group" aria-label="Quem mostrar"><span class="flab">Mostrar:</span><label class="gsel">Mostrar <select id="gsel">${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<option value="${g}"${sameSet(grpIds(g))?' selected':''}>${l}</option>`).join('')}${['all','fisc','sob'].some(g=>sameSet(grpIds(g)))?'':'<option value="" selected>Seleção personalizada</option>'}</select></label>${[['all','Equipe toda'],['fisc','Fiscalização'],['sob','Sobreaviso']].map(([g,l])=>`<button class="gbtn" data-grp="${g}" aria-pressed="${sameSet(grpIds(g))}">${l}</button>`).join('')}<span class="sep"></span>${state.team.map(t=>`<button class="tog" style="--c:${col(t)}" data-tog="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</button>`).join('')}</div>
 <p class="hint noprint" id="hint" hidden>Se a janela de impressão não abrir aqui, abra o arquivo HTML no navegador e use Ctrl+P (A4 paisagem).</p>
 <ul class="team noprint">${team}</ul>${alert}
 </div></header>
@@ -384,7 +389,7 @@ function render(){
 <footer class="band foot"><div class="wrap">No calendário: cor cheia = férias; contorno + “LP” = licença-prêmio; claro = ainda não aprovado. Dias contados de forma corrida, início e fim incluídos. Com retorno antecipado, conta-se até a véspera do retorno e o restante fica como saldo. Feriados nacionais e do RS em vermelho; feriados municipais não incluídos. <span class="noprint" id="st">${esc(statusMsg)}</span></div></footer>`;
 }
 
-document.addEventListener('change',e=>{if(e.target.id==='ysel'){calY=+e.target.value;if(yearMode)calM=0;clampCal();render()}});
+document.addEventListener('change',e=>{if(e.target.id==='gsel'&&e.target.value){sel=new Set(grpIds(e.target.value));try{localStorage.setItem(LS+'-sel',JSON.stringify([...sel]))}catch(x){}render();return}if(e.target.id==='ysel'){calY=+e.target.value;if(yearMode)calM=0;clampCal();render()}});
 function status(m){statusMsg=m;const e=$('st');if(e)e.textContent=m}
 
 const dov=document.createElement('div');dov.className='ov';dov.id='dov';dov.hidden=true;dov.innerHTML='<div class="card" id="dcard"></div>';document.body.appendChild(dov);
