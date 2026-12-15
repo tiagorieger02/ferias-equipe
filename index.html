@@ -224,11 +224,21 @@ h1{font-size:20px}
 .rtot td.n,.rdet td.n{font-family:Inter,sans-serif}
 .rtot td:first-child,.rdet td:first-child,.rdet td:nth-child(2){white-space:nowrap}
 .rcard .rhead h2{font-size:clamp(20px,5vw,26px)}
+.rpre .sm,.rtm{display:none}
+.rpre button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 @media(max-width:600px){
 .rcard{gap:10px}
-.rpre{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
-.rpre::-webkit-scrollbar{display:none}
-.rpre button{flex:none;min-height:34px;font-size:13px;padding:0 12px}
+.rcard .rhead h2{font-size:19px}
+.rpre{flex-wrap:nowrap;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.rpre button{flex:1;min-width:0;min-height:36px;padding:0 2px;border:0;border-radius:11px;background:transparent;color:var(--ink);font-size:13px;white-space:nowrap}
+.rpre button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.rpre .lg,.rpre [data-rp=cal]{display:none}
+.rhead .tx{display:none}.rpre .sm{display:inline}
+.rtotw{display:none}
+.rtm{display:table;width:100%;border-collapse:collapse;font-size:15px}
+.rtm th{text-align:left;font-size:12px;font-weight:500;color:var(--mute);padding:0 6px 6px 0;border-bottom:1.5px solid var(--ink)}
+.rtm td{padding:9px 6px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.rtm td b{font:700 16px "Space Grotesk",Inter,sans-serif}.rtm td small{color:var(--mute);font-size:12px}
 .rcard .two{grid-template-columns:1fr 1fr;gap:8px}
 .rcard .two input{padding:0 8px;font-size:15px}
 .rinfo{font-size:13px}
@@ -452,8 +462,8 @@ function openDay(d){
 }
 const rov=document.createElement('div');rov.className='ov';rov.id='rov';rov.hidden=true;
 rov.innerHTML=`<div class="card rcard">
-<div class="rhead"><h2>Relatório de férias e licenças</h2><button type="button" class="link noprint" id="rclose">Fechar</button></div>
-<div class="rpre noprint">${[['m0','Este mês'],['m-1','Mês passado'],['y0','Este ano'],['y-1','Ano passado'],['n12','Próximos 12 meses'],['cal','Período do calendário']].map(([k,l])=>`<button type="button" data-rp="${k}">${l}</button>`).join('')}</div>
+<div class="rhead"><h2>Relatório<span class="tx"> de férias e licenças</span></h2><button type="button" class="link noprint" id="rclose">Fechar</button></div>
+<div class="rpre noprint">${[['m0','Este mês','Mês'],['m-1','Mês passado','Mês ant.'],['y0','Este ano','Ano'],['y-1','Ano passado','Ano ant.'],['n12','Próximos 12 meses','12 meses'],['cal','Período do calendário','']].map(([k,l,c])=>`<button type="button" data-rp="${k}" aria-pressed="false"><span class="lg">${l}</span><span class="sm">${c}</span></button>`).join('')}</div>
 <div class="two noprint"><label>De<input type="date" id="ra"></label><label>Até<input type="date" id="rb"></label></div>
 <div id="rout"></div>
 <div class="btns noprint"><button type="button" class="ghost" id="rcsv">Exportar planilha (CSV)</button><span></span><button type="button" class="pri" id="rprint">PDF / Imprimir</button></div>
@@ -474,7 +484,7 @@ function renderReport(){
     return `<tr><td><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</td><td class="n" data-l="Férias corridos">${sum(f,'corr')}</td><td class="n" data-l="Férias úteis">${sum(f,'ut')}</td><td class="n" data-l="LP corridos">${sum(l,'corr')}</td><td class="n" data-l="LP úteis">${sum(l,'ut')}</td></tr>`}).join('');
   const det=rows.length?`<div class="scroll"><table class="list rdet"><thead><tr><th>Servidor</th><th>Tipo</th><th>Período</th><th>No período consultado</th><th style="text-align:right">Corridos</th><th style="text-align:right">Úteis</th><th>Situação</th><th class="o">Observação</th></tr></thead><tbody>${rows.map(x=>`<tr><td><i class="dot" style="--c:${col(x.t)}"></i>${esc(x.t.name)}</td><td>${esc(x.p.kind)}</td><td class="d" data-l="Período">${br(x.p.start)} a ${br(x.p.end)}${x.p.recall?`<span class="sub">Retorno antecipado em ${br(x.p.recall)}</span>`:''}</td><td class="d" data-l="No período">${br(ds(x.f))} a ${br(ds(x.to))}</td><td class="n" data-l="Corridos">${x.corr}</td><td class="n" data-l="Úteis">${x.ut}</td><td data-l="Situação">${esc(x.p.status)}</td><td class="o">${esc(x.p.note)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhum afastamento nesse período.</p>';
   $('rout').innerHTML=`<p class="rinfo"><b>Período:</b> ${br(ds(A))} a ${br(ds(B))} · <b>Equipe:</b> ${esc(grpLabel().replace(/^ · /,'')||'Equipe toda')} · emitido em ${today.toLocaleDateString('pt-BR')}</p>
-<h3 class="rh">Totais por servidor</h3><div class="scroll"><table class="list rtot"><thead><tr><th>Servidor</th><th style="text-align:right">Férias (corridos)</th><th style="text-align:right">Férias (úteis)</th><th style="text-align:right">Licença-prêmio (corridos)</th><th style="text-align:right">Licença-prêmio (úteis)</th></tr></thead><tbody>${tot}</tbody></table></div>
+<h3 class="rh">Totais por servidor</h3><table class="rtm"><thead><tr><th>Servidor</th><th>Férias</th><th>Licença-prêmio</th></tr></thead><tbody>${vt.map(t=>{const r=rows.filter(x=>x.t===t),sm=(a,k)=>a.reduce((s,x)=>s+x[k],0),f=r.filter(x=>x.p.kind==='Férias'),l=r.filter(x=>x.p.kind!=='Férias');return `<tr><td><i class="dot" style="--c:${col(t)}"></i>${esc(t.name)}</td><td><b>${sm(f,'corr')}</b> <small>${sm(f,'ut')} úteis</small></td><td><b>${sm(l,'corr')}</b> <small>${sm(l,'ut')} úteis</small></td></tr>`}).join('')}</tbody></table><div class="scroll rtotw"><table class="list rtot"><thead><tr><th>Servidor</th><th style="text-align:right">Férias (corridos)</th><th style="text-align:right">Férias (úteis)</th><th style="text-align:right">Licença-prêmio (corridos)</th><th style="text-align:right">Licença-prêmio (úteis)</th></tr></thead><tbody>${tot}</tbody></table></div>
 <h3 class="rh">Afastamentos (${rows.length})</h3>${det}
 <p class="mute rnote">Dias contados só dentro do período consultado. Úteis = sem sábados, domingos e feriados nacionais/RS (inclui pontos facultativos de Carnaval e Corpus Christi); feriados municipais não descontados.</p>`;
 }
@@ -485,10 +495,10 @@ function setRange(k){
   else if(k==='y0')r=[`${TY}-01-01`,`${TY}-12-31`];else if(k==='y-1')r=[`${TY-1}-01-01`,`${TY-1}-12-31`];
   else if(k==='n12')r=[ds(todayN),ds(Date.UTC(TY,TM+12,today.getDate()-1)/864e5)];
   else r=[ds(Date.UTC(calY,calM,1)/864e5),ds(Date.UTC(calY,calM+calN,0)/864e5)];
-  $('ra').value=r[0];$('rb').value=r[1];renderReport();
+  $('ra').value=r[0];$('rb').value=r[1];rov.querySelectorAll('[data-rp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rp===k));renderReport();
 }
 function openReport(){$('dov').hidden=true;rov.hidden=false;if(!$('ra').value)setRange('cal');else renderReport()}
-['ra','rb'].forEach(id=>$(id).addEventListener('input',renderReport));
+['ra','rb'].forEach(id=>$(id).addEventListener('input',()=>{rov.querySelectorAll('[data-rp]').forEach(b=>b.setAttribute('aria-pressed','false'));renderReport()}));
 rov.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)setRange(b.dataset.rp);if(e.target===rov||e.target.id==='rclose')rov.hidden=true});
 $('rprint').addEventListener('click',()=>{document.body.classList.add('prep');try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove('prep'),1000)});
 window.addEventListener('afterprint',()=>document.body.classList.remove('prep'));
